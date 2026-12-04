@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vercel/
+*.log
+npm-debug.log*
+.DS_Store
+
+# Environment files (keep .env.example)
+.env
+.env.*
+!.env.example

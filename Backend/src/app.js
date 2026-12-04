@@ -1,0 +1,110 @@
+import express from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import mongoose from "mongoose";
+import connectDB from "./config/db.js";
+import authRoutes from "./routes/auth.routes.js";
+import aiRoutes from "./routes/ai.routes.js";
+
+const app = express();
+
+app.set("trust proxy", 1);
+
+const extraOrigins = (process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+const allowedOrigins = [
+    process.env.FRONTEND_URL,
+    ...extraOrigins,
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://localhost:3000",
+].filter(Boolean);
+
+app.use(
+    cors({
+        origin: (origin, callback) => {
+            if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== "production") {
+                return callback(null, true);
+            }
+            return callback(new Error("Not allowed by CORS"));
+        },
+        credentials: true,
+    })
+);
+
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+
+// Health check
+app.get("/", (req, res) => {
+    res.json({
+        success: true,
+        message: "CodeReview API is running",
+        db: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
+    });
+});
+
+app.get("/api/health", (req, res) => {
+    res.json({
+        success: true,
+        status: "ok",
+        db: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
+    });
+});
+
+// Ensure MongoDB connection is ready before handling API requests (serverless-safe)
+app.use("/api", async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (err) {
+        console.error("[DB Middleware] Connection error:", err.message);
+        res.status(503).json({
+            success: false,
+            message: "Database connection unavailable. Please try again shortly.",
+        });
+    }
+});
+
+app.use("/ai", async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (err) {
+        console.error("[DB Middleware] Connection error:", err.message);
+        res.status(503).json({
+            success: false,
+            message: "Database connection unavailable. Please try again shortly.",
+        });
+    }
+});
+
+// 1. Auth flow routes
+app.use("/api/auth", authRoutes);
+
+// 2. Protected Code Review & Verification routes
+app.use("/api/ai", aiRoutes);
+app.use("/ai", aiRoutes);
+
+// 404 handler
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        message: `Route not found: ${req.method} ${req.originalUrl}`,
+    });
+});
+
+// Global error handler
+app.use((err, req, res, next) => {
+    console.error("[Server Error]", err.message);
+    res.status(err.status || 500).json({
+        success: false,
+        message: err.message || "Internal server error",
+    });
+});
+
+export default app;

@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@import "prismjs/themes/prism-tomorrow.css";
+@import "highlight.js/styles/github-dark.css";
+
+@layer base {
+    :root {
+        --cr-bg: #020617;
+        --cr-surface: #0f172a;
+        --cr-surface-alt: #090f1e;
+        --cr-border: #1e293b;
+        --cr-text: #f1f5f9;
+        --cr-muted: #94a3b8;
+        --cr-accent: #6366f1;
+        --cr-accent-soft: rgba(99, 102, 241, 0.14);
+        --cr-accent-border: rgba(99, 102, 241, 0.35);
+        --cr-editor-size: 13.5px;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+        background-color: var(--cr-bg);
+        color: var(--cr-text);
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    code, pre, textarea, .prism-editor-wrap textarea, .prism-editor-wrap pre {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    }
+
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: rgba(100, 116, 139, 0.45);
+        border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: rgba(100, 116, 139, 0.75);
+    }
+}
+
+.font-serif-display {
+    font-family: "Instrument Serif", Georgia, serif;
+}
+
+.font-sans-ui {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@keyframes fadeRise {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-rise {
+    opacity: 0;
+    animation: fadeRise 0.8s ease-out forwards;
+}
+
+.animate-delay-200 {
+    animation-delay: 200ms;
+}
+
+.animate-delay-400 {
+    animation-delay: 400ms;
+}
+
+/* Prism Editor adjustments */
+.prism-editor-wrap textarea:focus {
+    outline: none;
+}
+
+:root[data-theme-mode="light"] .prism-editor-wrap pre,
+:root[data-theme-mode="light"] .prism-editor-wrap code {
+    color: #1e293b;
+}
+
+:root[data-theme-mode="light"] .prism-editor-wrap .token.keyword,
+:root[data-theme-mode="light"] .prism-editor-wrap .token.operator {
+    color: #4f46e5;
+}
+
+:root[data-theme-mode="light"] .prism-editor-wrap .token.string {
+    color: #059669;
+}
+
+:root[data-theme-mode="light"] .prism-editor-wrap .token.comment {
+    color: #64748b;
+}
+
+:root[data-theme-mode="light"] .prism-editor-wrap .token.function {
+    color: #0284c7;
+}
+
+/* Markdown styling for AI review output */
+.review-markdown {
+    color: var(--cr-text);
+    font-size: 0.925rem;
+    line-height: 1.7;
+}
+
+.review-markdown h1,
+.review-markdown h2,
+.review-markdown h3 {
+    color: var(--cr-text);
+    font-weight: 600;
+    margin-top: 1.25rem;
+    margin-bottom: 0.6rem;
+}
+
+.review-markdown h1 { font-size: 1.25rem; }
+.review-markdown h2 { font-size: 1.1rem; }
+.review-markdown h3 { font-size: 1rem; }
+
+.review-markdown p {
+    margin-bottom: 0.75rem;
+}
+
+.review-markdown ul,
+.review-markdown ol {
+    margin: 0.5rem 0 0.85rem 1.25rem;
+    list-style-position: outside;
+}
+
+.review-markdown ul { list-style-type: disc; }
+.review-markdown ol { list-style-type: decimal; }
+
+.review-markdown li {
+    margin-bottom: 0.35rem;
+}
+
+.review-markdown strong {
+    font-weight: 600;
+}
+
+.review-markdown code:not(pre code) {
+    background: var(--cr-accent-soft);
+    color: var(--cr-accent);
+    padding: 0.12rem 0.38rem;
+    border-radius: 0.35rem;
+    font-size: 0.84em;
+    border: 1px solid var(--cr-accent-border);
+}
+
+.review-markdown pre {
+    background: #0b0f19;
+    border: 1px solid var(--cr-border);
+    border-radius: 0.75rem;
+    padding: 0.9rem 1rem;
+    overflow-x: auto;
+    margin: 0.75rem 0 1rem;
+}
+
+.review-markdown pre code {
+    color: #e2e8f0;
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+
+.review-markdown blockquote {
+    border-left: 3px solid var(--cr-accent);
+    padding-left: 0.9rem;
+    color: var(--cr-muted);
+    margin: 0.75rem 0;
+}
