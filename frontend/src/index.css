@@ -23,6 +23,19 @@
         transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    select:not(:disabled),
+    summary,
+    a[href] {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled {
+        cursor: not-allowed;
+    }
+
     code, pre, textarea, .prism-editor-wrap textarea, .prism-editor-wrap pre {
         font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
     }
@@ -76,6 +89,13 @@
 }
 
 /* Prism Editor adjustments */
+.prism-editor-wrap pre,
+.prism-editor-wrap textarea {
+    white-space: pre !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+}
+
 .prism-editor-wrap textarea:focus {
     outline: none;
 }

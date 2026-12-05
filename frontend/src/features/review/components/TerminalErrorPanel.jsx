@@ -1,6 +1,6 @@
-import { CheckCircle2, Terminal, Trash2, X, XCircle } from "lucide-react";
+import { CheckCircle2, FileDown, Terminal, Trash2, X, XCircle } from "lucide-react";
 
-export default function TerminalErrorPanel({ error, runOutput, onClear, onClose }) {
+export default function TerminalErrorPanel({ error, runOutput, onClear, onClose, onOpenExport }) {
     if (!error && !runOutput) return null;
 
     return (
@@ -29,6 +29,17 @@ export default function TerminalErrorPanel({ error, runOutput, onClear, onClose 
                         </div>
 
                         <div className="flex items-center gap-1.5">
+                            {runOutput.ok && onOpenExport && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenExport}
+                                    className="inline-flex items-center gap-1 rounded-md border border-amber-400/35 bg-amber-400/10 px-2 py-1 text-[11px] font-medium text-amber-300 transition hover:bg-amber-400/20"
+                                    title="Export Code + Output as PDF or PNG"
+                                >
+                                    <FileDown className="h-3 w-3" />
+                                    <span>PDF / PNG</span>
+                                </button>
+                            )}
                             {onClear && (
                                 <button
                                     type="button"

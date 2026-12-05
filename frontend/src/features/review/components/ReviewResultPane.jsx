@@ -49,11 +49,15 @@ export default function ReviewResultPane({
     onChangeTab,
     onApplyRefactored,
     onApplyAndRun,
+    onOpenExport,
 }) {
     const [copiedType, setCopiedType] = useState(null);
     const [diffView, setDiffView] = useState(false);
 
-    const reviewStats = useMemo(() => parseReviewData(review), [review]);
+    const reviewStats = useMemo(
+        () => parseReviewData(review, Boolean(terminalError)),
+        [review, terminalError]
+    );
     const diffLines = useMemo(
         () =>
             diffView && reviewStats.refactoredCode
@@ -265,6 +269,7 @@ export default function ReviewResultPane({
                                         error={terminalError}
                                         runOutput={runOutput}
                                         onClear={onClearTerminal}
+                                        onOpenExport={onOpenExport}
                                     />
                                 )}
 
@@ -518,6 +523,7 @@ export default function ReviewResultPane({
                                 runOutput={runOutput}
                                 onClear={onClearTerminal}
                                 onClose={review ? () => onChangeTab("overview") : null}
+                                onOpenExport={onOpenExport}
                             />
                         )}
 

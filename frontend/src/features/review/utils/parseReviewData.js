@@ -1,4 +1,15 @@
-export function parseReviewData(text) {
+const NO_ISSUE_REGEX =
+    /\b(zero|no|none|free of|didn't find|did not find|no major)\s+(?:\w+\s+){0,2}(?:bugs?|issues?|errors?|mistakes?|problems?|flaws?|vulnerabilities|leaks?)\b|\b(rock solid|nailed it|bug[- ]free|clean and ready|all good|nothing wrong)\b/i;
+
+function stripMarkdownDecorators(line) {
+    return line
+        .replace(/^(?:[-*\d.\s]|❌|⚠️|✔)+/, "")
+        .replace(/\*\*/g, "")
+        .replace(/`/g, "")
+        .trim();
+}
+
+export function parseReviewData(text, hasTerminalError = false) {
     if (!text) {
         return {
             score: 100,
@@ -21,13 +32,6 @@ export function parseReviewData(text) {
         };
     }
 
-    let score = 95;
-    const issueCount = (text.match(/❌|issue|bug|problem|error|defect|vulnerability/gi) || []).length;
-    const warnCount = (text.match(/⚠️|warning|caution/gi) || []).length;
-    score -= issueCount * 9 + warnCount * 4;
-    if (score < 20) score = 20;
-    if (score > 100) score = 100;
-
     const issues = [];
     const issuesMatch = text.match(
         /(?:###\s*)?(?:❌\s*Issues[^\n]*|Issues|Problems|Weaknesses)([\s\S]*?)(?=###\s*🧠|🧠\s*Logic|###\s*✅|✅|###\s*💡|💡|$)/i
@@ -38,48 +42,59 @@ export function parseReviewData(text) {
         for (const line of lines) {
             const tr = line.trim();
             if (tr.startsWith("-") || tr.startsWith("*") || tr.startsWith("❌") || /^\d+\./.test(tr)) {
-                const cleanText = tr.replace(/^[-*\d.\s❌]+/, "").trim();
-                if (cleanText) {
-                    let type = "warning";
-                    const low = cleanText.toLowerCase();
-                    if (
-                        low.includes("leak") ||
-                        low.includes("security") ||
-                        low.includes("injection") ||
-                        low.includes("null") ||
-                        low.includes("bounds") ||
-                        low.includes("infinite") ||
-                        low.includes("syntax") ||
-                        low.includes("undefined")
-                    ) {
-                        type = "error";
-                    } else if (
-                        low.includes("style") ||
-                        low.includes("semicolon") ||
-                        low.includes("rename") ||
-                        low.includes("comment")
-                    ) {
-                        type = "info";
-                    }
-                    issues.push({ type, text: cleanText });
+                const cleanText = stripMarkdownDecorators(tr);
+                if (!cleanText) continue;
+
+                if (NO_ISSUE_REGEX.test(cleanText) || /^none\b/i.test(cleanText)) {
+                    issues.push({ type: "success", text: cleanText });
+                    continue;
                 }
+
+                let type = "warning";
+                const low = cleanText.toLowerCase();
+                if (
+                    low.includes("leak") ||
+                    low.includes("security") ||
+                    low.includes("injection") ||
+                    low.includes("null") ||
+                    low.includes("bounds") ||
+                    low.includes("infinite") ||
+                    low.includes("syntax") ||
+                    low.includes("undefined") ||
+                    low.includes("nan") ||
+                    low.includes("crash") ||
+                    low.includes("too far") ||
+                    low.includes("empty box")
+                ) {
+                    type = "error";
+                } else if (
+                    low.includes("style") ||
+                    low.includes("semicolon") ||
+                    low.includes("rename") ||
+                    low.includes("comment") ||
+                    low.includes("readability")
+                ) {
+                    type = "info";
+                }
+                issues.push({ type, text: cleanText });
             }
         }
     }
 
+    const realErrors = issues.filter((i) => i.type === "error").length;
+    const realWarnings = issues.filter((i) => i.type === "warning").length;
+    const realInfos = issues.filter((i) => i.type === "info").length;
+
     if (issues.length === 0) {
-        if (issueCount > 0) {
-            issues.push({
-                type: "warning",
-                text: "Some improvements found. Check the Logic & Dry Run or Full Guide tabs for details.",
-            });
-        } else {
-            issues.push({
-                type: "success",
-                text: "Great job! No major bugs or leaks detected in your code.",
-            });
-        }
+        issues.push({
+            type: "success",
+            text: "Great job! No bugs or mistakes detected in your code.",
+        });
     }
+
+    let score = 100 - realErrors * 24 - realWarnings * 12 - realInfos * 4 - (hasTerminalError ? 20 : 0);
+    if (score < 15) score = 15;
+    if (score > 100) score = 100;
 
     const logicMatch = text.match(
         /(?:###\s*)?(?:🧠\s*Logic[^\n]*)([\s\S]*?)(?=###\s*✅|✅\s*Clean|✅\s*Recommendations|###\s*💡|$)/i

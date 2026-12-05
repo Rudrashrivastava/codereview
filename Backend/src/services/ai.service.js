@@ -34,7 +34,7 @@ Use these exact markdown headings:
 - (1-2 short encouraging bullets praising what works)
 
 ### ❌ Issues (What Went Wrong & Why)
-- (short, plain-English bullets explaining each mistake + why it breaks, with an everyday analogy)
+- (if bugs exist: short plain-English bullets explaining each mistake + why it breaks; if the code has NO bugs, simply write: "None! Your code is clean and bug-free.")
 
 ### 🧠 Logic & Step-by-Step Dry Run
 - **How to Think About It:** (2-3 tiny steps in plain English before writing code)

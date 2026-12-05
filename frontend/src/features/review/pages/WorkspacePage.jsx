@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAuth } from "../../auth";
 import { useCodeReview } from "../hooks/useCodeReview";
 import Navbar from "../components/Navbar";
 import HistorySidebar from "../components/HistorySidebar";
 import CodeEditorPane from "../components/CodeEditorPane";
 import ReviewResultPane from "../components/ReviewResultPane";
+import AssignmentExportModal from "../components/AssignmentExportModal";
+import { parseReviewData } from "../utils/parseReviewData";
 
 export default function WorkspacePage() {
     const { user, logout } = useAuth();
     const [historyOpen, setHistoryOpen] = useState(true);
+    const [exportOpen, setExportOpen] = useState(false);
 
     const {
         code,
@@ -41,6 +44,26 @@ export default function WorkspacePage() {
         removeHistoryItem,
         clearAllHistory,
     } = useCodeReview();
+
+    const parsed = useMemo(
+        () => parseReviewData(review, Boolean(terminalError)),
+        [review, terminalError]
+    );
+
+    const isErrorFreeRun = Boolean(runOutput?.ok && !runOutput?.error);
+    const isErrorFreeReview = Boolean(
+        review &&
+            !terminalError &&
+            parsed.issues.filter((i) => i.type === "error").length === 0
+    );
+    const canExportAssignment = Boolean(code.trim() && (isErrorFreeRun || isErrorFreeReview));
+
+    async function handleOpenExport() {
+        if (language === "javascript" && !runOutput && code.trim()) {
+            await runCode();
+        }
+        setExportOpen(true);
+    }
 
     return (
         <div
@@ -84,8 +107,10 @@ export default function WorkspacePage() {
                         onChangeMode={setMode}
                         loading={loadingReview}
                         running={runningCode}
+                        canExportAssignment={canExportAssignment}
                         onRun={runCode}
                         onSubmit={submitReview}
+                        onOpenExport={handleOpenExport}
                     />
 
                     <ReviewResultPane
@@ -109,9 +134,24 @@ export default function WorkspacePage() {
                             setCode(nextCode);
                             runCode(nextCode);
                         }}
+                        onOpenExport={handleOpenExport}
                     />
                 </main>
             </div>
+
+            {exportOpen && (
+                <AssignmentExportModal
+                    key={`${language}-${runOutput?.durationMs || "rev"}-${code.length}`}
+                    open={exportOpen}
+                    onClose={() => setExportOpen(false)}
+                    userId={user?._id || user?.id || "default"}
+                    defaultStudentName={user?.username || "Student"}
+                    language={language}
+                    code={code}
+                    runOutput={runOutput}
+                    complexity={parsed.complexity}
+                />
+            )}
         </div>
     );
 }

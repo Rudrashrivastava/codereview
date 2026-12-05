@@ -7,7 +7,7 @@ import {
 } from "../services/review.api";
 import { runJavaScriptInSandbox } from "../utils/jsRunner";
 
-const DEFAULT_CODE = `// Try clicking "Run" first, then "Analyze Code" to learn!
+const DEFAULT_CODE = `// Click "Run" first, then "Analyze" to learn!
 function sumArray(nums) {
   let sum = 0;
   for (let i = 0; i < nums.length; i++) {
