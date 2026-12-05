@@ -1,3 +1,6 @@
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -6,6 +9,12 @@ import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.routes.js";
 import aiRoutes from "./routes/ai.routes.js";
 import { apiBurstLimiter } from "./middleware/rateLimit.middleware.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const frontendDistDir = path.resolve(__dirname, "../../frontend/dist");
+const frontendIndexHtml = path.join(frontendDistDir, "index.html");
+const hasFrontendBuild = fs.existsSync(frontendIndexHtml);
 
 const app = express();
 
@@ -41,14 +50,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 // Health check
-app.get("/", (req, res) => {
-    res.json({
-        success: true,
-        message: "CodeReview API is running",
-        db: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
-    });
-});
-
 app.get("/api/health", (req, res) => {
     res.json({
         success: true,
@@ -91,7 +92,31 @@ app.use("/api/auth", authRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/ai", aiRoutes);
 
-// 404 handler
+// 3. Serve built React frontend when running unified full-stack build
+if (hasFrontendBuild) {
+    app.use(express.static(frontendDistDir));
+
+    app.use((req, res, next) => {
+        if (
+            req.method === "GET" &&
+            !req.path.startsWith("/api") &&
+            !req.path.startsWith("/ai")
+        ) {
+            return res.sendFile(frontendIndexHtml);
+        }
+        return next();
+    });
+} else {
+    app.get("/", (req, res) => {
+        res.json({
+            success: true,
+            message: "CodeReview API is running",
+            db: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
+        });
+    });
+}
+
+// 404 handler for unmatched API/non-GET routes
 app.use((req, res) => {
     res.status(404).json({
         success: false,

@@ -1,0 +1,12 @@
+{
+  "name": "codereview-fullstack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CodeReview full-stack AI code mentor & verifier",
+  "scripts": {
+    "build": "npm --prefix Backend install && npm --prefix frontend install && npm --prefix frontend run build",
+    "start": "node Backend/server.js",
+    "dev:backend": "npm --prefix Backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev"
+  }
+}
