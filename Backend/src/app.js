@@ -59,8 +59,13 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// Health check
-app.get("/api/health", (req, res) => {
+// Health check (connects DB on serverless cold starts)
+app.get("/api/health", async (req, res) => {
+    try {
+        await connectDB();
+    } catch {
+        // Report disconnected cleanly below
+    }
     res.json({
         success: true,
         status: "ok",

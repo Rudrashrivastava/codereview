@@ -29,10 +29,21 @@ function resolveFrontendUrl(req) {
 }
 
 function resolveBackendUrl(req) {
-    if (process.env.BACKEND_URL) {
-        return process.env.BACKEND_URL.replace(/\/$/, "");
+    const requestHost = req.get("host") || "";
+    const requestOrigin = `${req.protocol}://${requestHost}`.replace(/\/$/, "");
+    const envUrl = process.env.BACKEND_URL?.replace(/\/$/, "");
+
+    if (!envUrl) {
+        return requestOrigin;
     }
-    return `${req.protocol}://${req.get("host")}`;
+
+    const isEnvLocal = envUrl.includes("localhost") || envUrl.includes("127.0.0.1");
+    const isReqLocal = requestHost.includes("localhost") || requestHost.includes("127.0.0.1");
+    if (isEnvLocal && requestHost && !isReqLocal) {
+        return requestOrigin;
+    }
+
+    return envUrl;
 }
 
 function generateAccessToken(user) {

@@ -2,11 +2,25 @@
   "name": "codereview-fullstack",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "CodeReview full-stack AI code mentor & verifier",
   "scripts": {
     "build": "npm --prefix Backend install --omit=dev && npm --prefix frontend install --include=dev && npm --prefix frontend run build",
     "start": "node Backend/server.js",
     "dev:backend": "npm --prefix Backend run dev",
     "dev:frontend": "npm --prefix frontend run dev"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
+    "express-validator": "^7.3.2",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.2",
+    "nodemailer": "^10.6.3"
   }
 }
