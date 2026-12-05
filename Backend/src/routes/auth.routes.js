@@ -1,5 +1,4 @@
 import express from "express";
-import rateLimit from "express-rate-limit";
 
 import {
     register,
@@ -30,65 +29,34 @@ import {
 } from "../validators/auth.validator.js";
 
 import { authUser } from "../middleware/auth.middleware.js";
+import {
+    loginAccountLimiter,
+    loginIpGuard,
+    otpAccountLimiter,
+    otpIpGuard,
+    refreshLimiter,
+    registerAccountLimiter,
+    registerIpGuard,
+} from "../middleware/rateLimit.middleware.js";
 
 const router = express.Router();
 
-// =====================================================
-// RATE LIMITERS
-// =====================================================
-
-const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 15,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { success: false, message: "Too many login attempts. Try again in 15 minutes." },
-});
-
-const registerLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000,
-    max: 10,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { success: false, message: "Too many registration attempts. Try again in 1 hour." },
-});
-
-const otpLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 15,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { success: false, message: "Too many OTP requests. Try again in 15 minutes." },
-});
-
-const refreshLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 30,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { success: false, message: "Too many refresh attempts. Please log in again." },
-});
-
-// =====================================================
-// ROUTES
-// =====================================================
-
 // REGISTER & OTP VERIFICATION — Public
-router.post("/register", registerLimiter, registerValidator, register);
-router.post("/verify-otp", otpLimiter, otpVerifyValidator, verifyOtp);
-router.post("/resend-otp", otpLimiter, emailOnlyValidator, resendOtp);
+router.post("/register", registerIpGuard, registerAccountLimiter, registerValidator, register);
+router.post("/verify-otp", otpIpGuard, otpAccountLimiter, otpVerifyValidator, verifyOtp);
+router.post("/resend-otp", otpIpGuard, otpAccountLimiter, emailOnlyValidator, resendOtp);
 router.get("/verify-email", verifyEmail);
 
 // PASSWORD LOGIN — Public
-router.post("/login", loginLimiter, loginValidator, login);
+router.post("/login", loginIpGuard, loginAccountLimiter, loginValidator, login);
 
 // OTP LOGIN — Public
-router.post("/login-otp/send", otpLimiter, emailOnlyValidator, sendLoginOtp);
-router.post("/login-otp/verify", otpLimiter, otpVerifyValidator, verifyLoginOtp);
+router.post("/login-otp/send", otpIpGuard, otpAccountLimiter, emailOnlyValidator, sendLoginOtp);
+router.post("/login-otp/verify", otpIpGuard, otpAccountLimiter, otpVerifyValidator, verifyLoginOtp);
 
 // FORGOT & RESET PASSWORD (OTP) — Public
-router.post("/forgot-password", otpLimiter, emailOnlyValidator, forgotPassword);
-router.post("/reset-password", otpLimiter, resetPasswordValidator, resetPassword);
+router.post("/forgot-password", otpIpGuard, otpAccountLimiter, emailOnlyValidator, forgotPassword);
+router.post("/reset-password", otpIpGuard, otpAccountLimiter, resetPasswordValidator, resetPassword);
 
 // OAUTH 2.0 (GOOGLE & GITHUB) — Public
 router.get("/oauth/providers", getOAuthProviders);

@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.routes.js";
 import aiRoutes from "./routes/ai.routes.js";
+import { apiBurstLimiter } from "./middleware/rateLimit.middleware.js";
 
 const app = express();
 
@@ -57,7 +58,7 @@ app.get("/api/health", (req, res) => {
 });
 
 // Ensure MongoDB connection is ready before handling API requests (serverless-safe)
-app.use("/api", async (req, res, next) => {
+app.use("/api", apiBurstLimiter, async (req, res, next) => {
     try {
         await connectDB();
         next();

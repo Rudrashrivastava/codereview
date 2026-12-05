@@ -21,7 +21,7 @@ const connectDB = async () => {
 
     cachedConnection = mongoose
         .connect(uri, {
-            maxPoolSize: 50,
+            maxPoolSize: 100,
             minPoolSize: 5,
             serverSelectionTimeoutMS: 5000,
         })
