@@ -25,23 +25,33 @@ const extraOrigins = (process.env.CORS_ORIGINS || "")
     .map((o) => o.trim())
     .filter(Boolean);
 
-const allowedOrigins = [
-    process.env.FRONTEND_URL,
-    ...extraOrigins,
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://localhost:3000",
-].filter(Boolean);
+const allowedOrigins = new Set(
+    [
+        process.env.FRONTEND_URL,
+        process.env.BACKEND_URL,
+        ...extraOrigins,
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:3000",
+    ]
+        .filter(Boolean)
+        .map((u) => u.replace(/\/$/, ""))
+);
 
 app.use(
-    cors({
-        origin: (origin, callback) => {
-            if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== "production") {
-                return callback(null, true);
-            }
-            return callback(new Error("Not allowed by CORS"));
-        },
-        credentials: true,
+    cors((req, callback) => {
+        const origin = req.headers.origin;
+        const selfOrigin = `${req.protocol}://${req.get("host")}`.replace(/\/$/, "");
+        const isAllowed =
+            !origin ||
+            origin === selfOrigin ||
+            allowedOrigins.has(origin) ||
+            process.env.NODE_ENV !== "production";
+
+        callback(null, {
+            origin: isAllowed,
+            credentials: true,
+        });
     })
 );
 
