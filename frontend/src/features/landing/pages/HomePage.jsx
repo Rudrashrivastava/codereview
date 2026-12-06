@@ -1,184 +1,99 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ShieldCheck, Sparkles, Terminal } from "lucide-react";
 import { useAuth } from "../../auth";
-import CrystalHeroCanvas from "../components/CrystalHeroCanvas";
-import CitedReviewDemo from "../components/CitedReviewDemo";
-import FeatureTilesGrid from "../components/FeatureTilesGrid";
-import ResultsAndClose from "../components/ResultsAndClose";
-import { HERO_QUESTIONS, SCRIPTED_DEMOS } from "../data/landingContent";
+import HeroForensicsCard from "../components/HeroForensicsCard";
+import LiveWorkbenchDemo from "../components/LiveWorkbenchDemo";
+import ArchitecturePipeline from "../components/ArchitecturePipeline";
+import StudioBentoShowcase from "../components/StudioBentoShowcase";
+import ClosingBanner from "../components/ClosingBanner";
 import "../landing.css";
 
-function CrystalMark() {
+function BrandMark() {
     return (
-        <svg width="20" height="22" viewBox="0 0 20 22" fill="none" aria-hidden="true">
-            <polygon
-                points="10,1 18,5.5 18,16.5 10,21 2,16.5 2,5.5"
-                stroke="#FFC08A"
-                strokeWidth="1.4"
-                fill="rgba(255, 192, 138, 0.14)"
-            />
-            <line x1="10" y1="1" x2="10" y2="21" stroke="rgba(243,240,234,0.45)" strokeWidth="1" />
-            <line x1="2" y1="5.5" x2="18" y2="16.5" stroke="rgba(243,240,234,0.2)" strokeWidth="0.9" />
-        </svg>
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-indigo-400/35 bg-indigo-500/15 font-mono text-[11px] font-bold text-indigo-200">
+            &lt;/&gt;
+        </span>
     );
 }
 
 export default function HomePage() {
     const { isAuthenticated, logout } = useAuth();
-    const heroRef = useRef(null);
-    const headlineRef = useRef(null);
 
-    const [webglReady, setWebglReady] = useState(true);
-    const [grainUrl, setGrainUrl] = useState("");
-    const [typedPrompt, setTypedPrompt] = useState("");
-    const [questionIdx, setQuestionIdx] = useState(0);
-    const [demoTrigger, setDemoTrigger] = useState(null);
-
-    // 128px Film Grain Canvas Tile
     useEffect(() => {
-        try {
-            const tile = document.createElement("canvas");
-            tile.width = 128;
-            tile.height = 128;
-            const ctx = tile.getContext("2d");
-            if (!ctx) return;
-
-            const img = ctx.createImageData(128, 128);
-            const buf = img.data;
-            for (let i = 0; i < buf.length; i += 4) {
-                const v = Math.floor(Math.random() * 256);
-                buf[i] = v;
-                buf[i + 1] = v;
-                buf[i + 2] = v;
-                buf[i + 3] = 255;
-            }
-            ctx.putImageData(img, 0, 0);
-            const t = setTimeout(() => setGrainUrl(tile.toDataURL("image/png")), 0);
-            return () => clearTimeout(t);
-        } catch {
-            // Skip if canvas unavailable
-        }
-    }, []);
-
-    // Typewriter Loop for Hero Ask Button
-    useEffect(() => {
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (reducedMotion) {
-            const t = setTimeout(() => setTypedPrompt(HERO_QUESTIONS[0]), 0);
-            return () => clearTimeout(t);
-        }
-
-        let charIdx = 0;
-        let qIdx = 0;
-        let deleting = false;
-        let timer = null;
-
-        function step() {
-            const currentText = HERO_QUESTIONS[qIdx];
-
-            if (!deleting) {
-                charIdx++;
-                setTypedPrompt(currentText.slice(0, charIdx));
-                if (charIdx >= currentText.length) {
-                    deleting = true;
-                    timer = setTimeout(step, 1700);
-                    return;
-                }
-                timer = setTimeout(step, 46);
-            } else {
-                charIdx--;
-                setTypedPrompt(currentText.slice(0, charIdx));
-                if (charIdx <= 0) {
-                    deleting = false;
-                    qIdx = (qIdx + 1) % HERO_QUESTIONS.length;
-                    setQuestionIdx(qIdx);
-                    timer = setTimeout(step, 340);
-                    return;
-                }
-                timer = setTimeout(step, 22);
-            }
-        }
-
-        timer = setTimeout(step, 450);
-        return () => clearTimeout(timer);
-    }, []);
-
-    // One-shot Section Blur-Sharpen Reveal
-    useEffect(() => {
-        const sections = document.querySelectorAll(".kaleid-reveal");
-        if (!sections.length) return;
+        const els = document.querySelectorAll(".cr-reveal");
+        if (!els.length) return;
 
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            sections.forEach((s) => s.classList.add("is-visible"));
+            els.forEach((el) => el.classList.add("is-visible"));
             return;
         }
 
-        const io = new IntersectionObserver(
+        const observer = new IntersectionObserver(
             (entries) => {
                 for (const entry of entries) {
                     if (entry.isIntersecting) {
                         entry.target.classList.add("is-visible");
-                        io.unobserve(entry.target);
+                        observer.unobserve(entry.target);
                     }
                 }
             },
-            { threshold: 0.14 }
+            { threshold: 0.12 }
         );
 
-        sections.forEach((s) => io.observe(s));
-        return () => io.disconnect();
+        els.forEach((el) => observer.observe(el));
+        return () => observer.disconnect();
     }, []);
 
-    const handlePointerMoveLit = useCallback((e) => {
-        const el = e.currentTarget;
-        const rect = el.getBoundingClientRect();
-        el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-        el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    const handleSpotlightMove = useCallback((e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
     }, []);
 
-    function handleHeroAskClick() {
-        const demoEl = document.getElementById("demo");
-        demoEl?.scrollIntoView({ behavior: "smooth", block: "start" });
-        const targetDemo = SCRIPTED_DEMOS[questionIdx] || SCRIPTED_DEMOS[0];
-        setDemoTrigger({ demoId: targetDemo.id, nonce: Date.now() });
+    function scrollToSandbox() {
+        document.getElementById("sandbox")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     return (
-        <div className="kaleid-landing">
-            {/* 9% Film Grain Overlay */}
-            {grainUrl && (
-                <div
-                    aria-hidden="true"
-                    className="pointer-events-none fixed inset-0 z-40 opacity-[0.09] mix-blend-overlay"
-                    style={{
-                        backgroundImage: `url(${grainUrl})`,
-                        backgroundRepeat: "repeat",
-                        backgroundSize: "128px 128px",
-                    }}
-                />
-            )}
+        <div className="cr-home">
+            {/* Blueprint Coordinate Grid + Soft Optical Wash */}
+            <div
+                aria-hidden="true"
+                className="cr-blueprint-grid pointer-events-none fixed inset-0 z-0"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none fixed -top-40 left-1/2 z-0 h-[560px] w-[960px] -translate-x-1/2 rounded-full opacity-35 blur-[140px]"
+                style={{
+                    background:
+                        "radial-gradient(circle, rgba(99,102,241,0.45), rgba(34,211,238,0.18) 55%, transparent 78%)",
+                }}
+            />
 
-            {/* Fixed 58px Glass Navbar */}
-            <div className="kaleid-nav-wrap">
-                <header className="kaleid-nav">
-                    <Link to="/" className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-[#F3F0EA]">
-                        <CrystalMark />
-                        <span>CodeReview</span>
+            {/* Floating Glass Pill Navbar */}
+            <div className="cr-nav-wrap">
+                <header className="cr-nav">
+                    <Link to="/" className="flex items-center gap-2.5 text-sm font-semibold text-[#F6F5F0]">
+                        <BrandMark />
+                        <span className="tracking-tight">CodeReview</span>
+                        <span className="hidden rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-300 sm:inline-block">
+                            Sandbox + AI
+                        </span>
                     </Link>
 
-                    <nav className="hidden items-center gap-7 text-xs font-medium text-[#F3F0EA]/72 md:flex">
-                        <a href="#demo" className="transition-colors hover:text-[#F3F0EA]">
-                            Product
+                    <nav className="hidden items-center gap-7 text-xs font-medium text-slate-300/80 md:flex">
+                        <a href="#sandbox" className="transition-colors hover:text-[#F6F5F0]">
+                            Live Sandbox
                         </a>
-                        <a href="#features" className="transition-colors hover:text-[#F3F0EA]">
-                            Why it works
+                        <a href="#pipeline" className="transition-colors hover:text-[#F6F5F0]">
+                            Pipeline
                         </a>
-                        <a href="#results" className="transition-colors hover:text-[#F3F0EA]">
-                            Results
+                        <a href="#studio-features" className="transition-colors hover:text-[#F6F5F0]">
+                            Studio &amp; Themes
                         </a>
-                        <Link to="/workspace" className="transition-colors hover:text-[#F3F0EA]">
-                            Studio
+                        <Link to="/workspace" className="transition-colors hover:text-[#F6F5F0]">
+                            Workspace
                         </Link>
                     </nav>
 
@@ -188,30 +103,32 @@ export default function HomePage() {
                                 <button
                                     type="button"
                                     onClick={logout}
-                                    className="text-xs font-medium text-[#F3F0EA]/75 transition-colors hover:text-[#F3F0EA]"
+                                    className="text-xs font-medium text-slate-300 transition-colors hover:text-[#F6F5F0]"
                                 >
                                     Logout
                                 </button>
                                 <Link
                                     to="/workspace"
-                                    className="inline-flex h-9 items-center rounded-full bg-[#F3F0EA] px-4 text-xs font-semibold text-[#060609] transition-transform duration-300 hover:scale-[1.04] hover:shadow-[0_0_24px_rgba(255,192,138,0.4)]"
+                                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F6F5F0] px-4 text-xs font-semibold text-[#06070B] transition hover:scale-[1.03]"
                                 >
-                                    Open Studio
+                                    <span>Open Studio</span>
+                                    <ArrowUpRight className="h-3.5 w-3.5" />
                                 </Link>
                             </>
                         ) : (
                             <>
                                 <Link
                                     to="/login"
-                                    className="text-xs font-medium text-[#F3F0EA]/75 transition-colors hover:text-[#F3F0EA]"
+                                    className="text-xs font-medium text-slate-300 transition-colors hover:text-[#F6F5F0]"
                                 >
                                     Sign in
                                 </Link>
                                 <Link
                                     to="/register"
-                                    className="inline-flex h-9 items-center rounded-full bg-[#F3F0EA] px-4 text-xs font-semibold text-[#060609] transition-transform duration-300 hover:scale-[1.04] hover:shadow-[0_0_24px_rgba(255,192,138,0.4)]"
+                                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F6F5F0] px-4 text-xs font-semibold text-[#06070B] transition hover:scale-[1.03]"
                                 >
-                                    Start free
+                                    <span>Start Free</span>
+                                    <ArrowUpRight className="h-3.5 w-3.5" />
                                 </Link>
                             </>
                         )}
@@ -219,85 +136,93 @@ export default function HomePage() {
                 </header>
             </div>
 
-            {/* HERO SECTION */}
-            <section
-                ref={heroRef}
-                className="relative flex min-h-screen flex-col justify-end overflow-hidden px-6 pt-28 pb-16 md:px-8 md:pb-24"
-            >
-                <CrystalHeroCanvas
-                    heroRef={heroRef}
-                    headlineRef={headlineRef}
-                    onWebGLStatus={setWebglReady}
-                />
+            {/* HERO: Asymmetric Code Forensics Showcase */}
+            <section className="relative z-10 mx-auto flex min-h-screen max-w-[1240px] items-center px-6 pt-28 pb-16 md:px-8">
+                <div className="grid w-full items-center gap-12 lg:grid-cols-12">
+                    {/* Left Copy & CTAs */}
+                    <div className="lg:col-span-6">
+                        <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/12 px-3.5 py-1.5 font-mono text-[11px] font-medium text-indigo-200">
+                            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                            <span>LIVE JS SANDBOX · GEMINI + MISTRAL REVIEW</span>
+                        </div>
 
-                <div className="relative z-10 mx-auto w-full max-w-[1240px]">
-                    {/* Real DOM Headline (transparent when WebGL renders glyphs, #F3F0EA fallback if no WebGL) */}
-                    <h1
-                        ref={headlineRef}
-                        className="kaleid-hero-h1 select-none"
-                        style={{ color: webglReady ? "transparent" : "#F3F0EA" }}
-                    >
-                        Ask everything
-                        <br />
-                        your code
-                        <br />
-                        hides.
-                    </h1>
+                        <h1 className="cr-display-h1 mt-6">
+                            Stop guessing
+                            <br />
+                            why your code{" "}
+                            <span className="cr-serif-italic bg-gradient-to-r from-indigo-300 via-cyan-200 to-amber-200 bg-clip-text text-transparent">
+                                breaks.
+                            </span>
+                        </h1>
 
-                    {/* Two-column Pitch + Rotating Beam Ask Button */}
-                    <div className="mt-12 grid items-end gap-8 md:grid-cols-12">
-                        <p className="text-[17px] leading-[1.6] text-[#F3F0EA]/62 md:col-span-6">
-                            CodeReview reads your functions, traces loops and spots hidden bugs, then
-                            answers in plain language with exact line sources attached. Nothing is
-                            guessed, and every learner sees why the code works.
+                        <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300/80 sm:text-[17px]">
+                            Paste buggy code in JS, Python, C++, Java, or SQL. Run JavaScript
+                            safely inside an isolated browser Worker, trace loops variable by
+                            variable, inspect clean line diffs, and export lab-ready reports.
                         </p>
 
-                        <div className="md:col-span-6">
-                            <button
-                                type="button"
-                                onClick={handleHeroAskClick}
-                                className="kaleid-ask-btn flex w-full items-center justify-between gap-4 px-5 text-left"
+                        <div className="mt-8 flex flex-wrap items-center gap-4">
+                            <Link
+                                to={isAuthenticated ? "/workspace" : "/register"}
+                                className="cr-beam-cta inline-block"
                             >
-                                <span className="truncate font-mono text-sm text-[#F3F0EA]/90">
-                                    {typedPrompt}
-                                    <span className="ml-0.5 inline-block h-4 w-[2px] animate-pulse bg-[#FFC08A] align-middle" />
-                                </span>
-
-                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F0EA] text-[#060609]">
+                                <span className="cr-beam-cta-inner">
+                                    <span>
+                                        {isAuthenticated
+                                            ? "Launch Studio Workspace"
+                                            : "Start Reviewing Free"}
+                                    </span>
                                     <ArrowUpRight className="h-4 w-4" />
                                 </span>
-                            </button>
+                            </Link>
 
-                            <p className="mt-3 pl-2 text-xs text-[#F3F0EA]/48">
-                                Free for learners and teams. No card needed.
-                            </p>
+                            <button
+                                type="button"
+                                onClick={scrollToSandbox}
+                                className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 text-sm font-medium text-slate-200 transition hover:border-white/30 hover:bg-white/[0.08]"
+                            >
+                                <Terminal className="h-4 w-4 text-cyan-300" />
+                                <span>Try Live Sandbox</span>
+                                <ArrowDownRight className="h-4 w-4 text-slate-400" />
+                            </button>
                         </div>
+
+                        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.08] pt-6 text-xs text-slate-400">
+                            <span className="inline-flex items-center gap-1.5">
+                                <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
+                                Free for students &amp; devs
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
+                                Beginner + Pro depth modes
+                            </span>
+                            <span className="font-mono text-slate-400">
+                                8 languages · 5 themes
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Right Interactive Bug X-Ray & Patch Diff Card */}
+                    <div className="lg:col-span-6">
+                        <HeroForensicsCard onOpenInSandbox={scrollToSandbox} />
                     </div>
                 </div>
             </section>
 
-            {/* Ambient Drifting Color Discs behind Demo & Features */}
-            <div className="relative">
-                <div
-                    aria-hidden="true"
-                    className="kaleid-disc-amber pointer-events-none absolute top-10 -left-40 h-[540px] w-[540px] rounded-full opacity-[0.28] blur-[120px]"
-                    style={{ background: "#FFB06A" }}
-                />
-                <div
-                    aria-hidden="true"
-                    className="kaleid-disc-violet pointer-events-none absolute top-[45%] -right-40 h-[580px] w-[580px] rounded-full opacity-[0.3] blur-[130px]"
-                    style={{ background: "linear-gradient(135deg, #4F7DFF, #7B5CFF)" }}
-                />
+            {/* Interactive Live JS Sandbox + Trace Demo */}
+            <LiveWorkbenchDemo onSpotlightMove={handleSpotlightMove} />
 
-                <CitedReviewDemo
-                    externalTrigger={demoTrigger}
-                    onPointerMoveLit={handlePointerMoveLit}
-                />
+            {/* 4-Stage Forensic Verification Pipeline */}
+            <ArchitecturePipeline onSpotlightMove={handleSpotlightMove} />
 
-                <FeatureTilesGrid onPointerMoveLit={handlePointerMoveLit} />
-            </div>
+            {/* Authentic Studio Bento (Dual Depth, Live 5-Theme Switcher, 8 Langs, XP Ranks) */}
+            <StudioBentoShowcase onSpotlightMove={handleSpotlightMove} />
 
-            <ResultsAndClose isAuthenticated={isAuthenticated} />
+            {/* Specs Strip, Closing Banner & Footer */}
+            <ClosingBanner
+                isAuthenticated={isAuthenticated}
+                onSpotlightMove={handleSpotlightMove}
+            />
         </div>
     );
 }
