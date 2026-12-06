@@ -5,10 +5,11 @@ self.onmessage = function (e) {
   const payload = e.data || {};
   const userCode = typeof payload === "string" ? payload : (payload.code || "");
   const stdinRaw = typeof payload === "object" && payload.stdin ? String(payload.stdin) : "";
-  const stdinLines = stdinRaw.length > 0 ? stdinRaw.split(/\\r?\\n/) : [];
+  const stdinLines = stdinRaw.length > 0 ? stdinRaw.replace(/\\n$/, "").split(/\\r?\\n/) : [];
   let stdinCursor = 0;
 
   const logs = [];
+  const rawParts = [];
   const formatArg = (arg) => {
     if (typeof arg === "string") return arg;
     if (arg === undefined) return "undefined";
@@ -22,7 +23,9 @@ self.onmessage = function (e) {
   };
 
   const capture = (level) => (...args) => {
-    logs.push({ level, text: args.map(formatArg).join(" ") });
+    const line = args.map(formatArg).join(" ");
+    logs.push({ level, text: line });
+    rawParts.push(line + "\\n");
   };
 
   self.console = {
@@ -32,12 +35,26 @@ self.onmessage = function (e) {
     error: capture("error"),
   };
 
+  const start = performance.now();
+
   const readLine = (message) => {
-    const val = stdinCursor < stdinLines.length ? stdinLines[stdinCursor++] : "";
     if (message !== undefined && message !== null && String(message).length > 0) {
-      logs.push({ level: "info", text: String(message) + (val ? " " + val : "") });
+      const promptStr = String(message).endsWith(" ") ? String(message) : String(message) + " ";
+      logs.push({ level: "info", text: promptStr });
+      rawParts.push(promptStr);
     }
-    return val;
+    if (stdinCursor < stdinLines.length) {
+      return stdinLines[stdinCursor++];
+    }
+    const durationMs = +(performance.now() - start).toFixed(2);
+    self.postMessage({
+      ok: true,
+      waitingForInput: true,
+      rawOutput: rawParts.join(""),
+      logs,
+      durationMs,
+    });
+    throw "__CR_WAIT_INPUT__";
   };
 
   self.prompt = readLine;
@@ -48,19 +65,29 @@ self.onmessage = function (e) {
   self.XMLHttpRequest = undefined;
   self.importScripts = undefined;
 
-  const start = performance.now();
   try {
     const fn = new Function(userCode);
     const returnVal = fn();
     if (returnVal !== undefined && logs.length === 0) {
-      logs.push({ level: "return", text: "→ " + formatArg(returnVal) });
+      const retText = "→ " + formatArg(returnVal);
+      logs.push({ level: "return", text: retText });
+      rawParts.push(retText + "\\n");
     }
     const durationMs = +(performance.now() - start).toFixed(2);
-    self.postMessage({ ok: true, logs, durationMs });
+    self.postMessage({
+      ok: true,
+      waitingForInput: false,
+      rawOutput: rawParts.join(""),
+      logs,
+      durationMs,
+    });
   } catch (err) {
+    if (err === "__CR_WAIT_INPUT__") return;
     const durationMs = +(performance.now() - start).toFixed(2);
     self.postMessage({
       ok: false,
+      waitingForInput: false,
+      rawOutput: rawParts.join(""),
       logs,
       durationMs,
       error: (err && (err.stack || err.message)) || String(err),
@@ -77,6 +104,8 @@ export function runJavaScriptInSandbox(code, timeoutMs = 2000, stdin = "") {
         if (typeof Worker === "undefined") {
             resolve({
                 ok: false,
+                waitingForInput: false,
+                rawOutput: "",
                 logs: [],
                 durationMs: 0,
                 error: "Web Worker sandbox is not supported in this browser.",
@@ -101,6 +130,8 @@ export function runJavaScriptInSandbox(code, timeoutMs = 2000, stdin = "") {
             cleanup();
             resolve({
                 ok: false,
+                waitingForInput: false,
+                rawOutput: "",
                 logs: [],
                 durationMs: timeoutMs,
                 error: `TimeoutError: Execution stopped after ${timeoutMs}ms (possible infinite loop).`,
@@ -116,6 +147,8 @@ export function runJavaScriptInSandbox(code, timeoutMs = 2000, stdin = "") {
             cleanup();
             resolve({
                 ok: false,
+                waitingForInput: false,
+                rawOutput: "",
                 logs: [],
                 durationMs: 0,
                 error: event.message || "Runtime error during execution.",
@@ -136,6 +169,8 @@ export async function runTypeScriptInSandbox(tsCode, timeoutMs = 2000, stdin = "
     } catch (err) {
         return {
             ok: false,
+            waitingForInput: false,
+            rawOutput: "",
             logs: [],
             durationMs: 0,
             error: err?.message || "TypeScript syntax error.",
@@ -171,6 +206,7 @@ export function runHtmlCssPreview(code, language) {
 
         return {
             ok: true,
+            waitingForInput: false,
             language: "css",
             durationMs: +(performance.now() - start).toFixed(2),
             logs: [
@@ -206,6 +242,7 @@ ${code}
 
     return {
         ok: true,
+        waitingForInput: false,
         language: "html",
         durationMs: +(performance.now() - start).toFixed(2),
         logs: [

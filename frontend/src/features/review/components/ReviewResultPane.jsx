@@ -39,9 +39,7 @@ export default function ReviewResultPane({
     review,
     terminalError,
     runOutput,
-    stdin = "",
-    onChangeStdin,
-    onRunWithStdin,
+    onSubmitTerminalInput,
     runningCode = false,
     onClearTerminal,
     language,
@@ -287,11 +285,8 @@ export default function ReviewResultPane({
                                     <TerminalErrorPanel
                                         error={terminalError}
                                         runOutput={runOutput}
-                                        code={originalCode}
                                         language={language}
-                                        stdin={stdin}
-                                        onChangeStdin={onChangeStdin}
-                                        onRunWithStdin={onRunWithStdin}
+                                        onSubmitInput={onSubmitTerminalInput}
                                         running={runningCode}
                                         onClear={onClearTerminal}
                                         onOpenExport={onOpenExport}
@@ -546,11 +541,8 @@ export default function ReviewResultPane({
                             <TerminalErrorPanel
                                 error={terminalError}
                                 runOutput={runOutput}
-                                code={originalCode}
                                 language={language}
-                                stdin={stdin}
-                                onChangeStdin={onChangeStdin}
-                                onRunWithStdin={onRunWithStdin}
+                                onSubmitInput={onSubmitTerminalInput}
                                 running={runningCode}
                                 onClear={onClearTerminal}
                                 onClose={review ? () => onChangeTab("overview") : null}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
     clearReviewHistory,
@@ -29,9 +29,14 @@ export function useCodeReview() {
 
     const [code, setCode] = useState(initialCode);
     const [language, setLanguage] = useState(initialLanguage);
-    const [stdin, setStdin] = useState("");
     const [provider, setProvider] = useState("auto");
     const [mode, setMode] = useState(initialMode);
+
+    const terminalSessionRef = useRef({
+        stdin: "",
+        prevRawStdout: "",
+        transcript: "",
+    });
 
     const [review, setReview] = useState("");
     const [terminalError, setTerminalError] = useState(null);
@@ -98,7 +103,7 @@ export function useCodeReview() {
     const changeLanguage = useCallback((nextLang) => {
         setLanguage(nextLang);
         setCode(STARTER_SNIPPETS[nextLang] || "");
-        setStdin("");
+        terminalSessionRef.current = { stdin: "", prevRawStdout: "", transcript: "" };
         setRunOutput(null);
         setTerminalError(null);
         setReview("");
@@ -107,81 +112,144 @@ export function useCodeReview() {
         setApiError("");
     }, []);
 
+    const executeWithCurrentStdin = useCallback(
+        async (source, activeStdin) => {
+            if (language === "javascript") {
+                return runJavaScriptInSandbox(source, 2000, activeStdin);
+            }
+            if (language === "typescript") {
+                return runTypeScriptInSandbox(source, 2000, activeStdin);
+            }
+            if (["python", "cpp", "java", "sql"].includes(language)) {
+                return executeCodeRemote({ code: source, language, stdin: activeStdin });
+            }
+            if (language === "html" || language === "css") {
+                return runHtmlCssPreview(source, language);
+            }
+            return { ok: true, waitingForInput: false, rawOutput: "", logs: [], durationMs: 0, error: null };
+        },
+        [language]
+    );
+
+    const buildTranscriptLogs = (transcriptText, fallbackLogs = []) => {
+        if (!transcriptText) return fallbackLogs;
+        const clean = transcriptText.replace(/\n$/, "");
+        if (!clean) return fallbackLogs;
+        return clean.split("\n").map((line) => ({ level: "log", text: line }));
+    };
+
     const runCode = useCallback(
-        async (codeOverride, stdinOverride) => {
+        async (codeOverride) => {
             const source = typeof codeOverride === "string" ? codeOverride : code;
-            const activeStdin = typeof stdinOverride === "string" ? stdinOverride : stdin;
             if (!source.trim()) return;
 
             setApiError("");
             setRunningCode(true);
+            terminalSessionRef.current = { stdin: "", prevRawStdout: "", transcript: "" };
+            setActiveTab("terminal");
 
             try {
-                if (language === "javascript") {
-                    const result = await runJavaScriptInSandbox(source, 2000, activeStdin);
-                    setRunOutput({
-                        ...result,
-                        language: "javascript",
-                        stdinEcho: activeStdin.trim() ? activeStdin : "",
-                    });
-                    setActiveTab("terminal");
-                    return;
-                }
+                const res = await executeWithCurrentStdin(source, "");
+                const rawOutput = res.rawOutput ?? "";
+                const transcript = rawOutput;
+                terminalSessionRef.current = {
+                    stdin: "",
+                    prevRawStdout: rawOutput,
+                    transcript,
+                };
 
-                if (language === "typescript") {
-                    const result = await runTypeScriptInSandbox(source, 2000, activeStdin);
-                    setRunOutput({
-                        ...result,
-                        language: "typescript",
-                        stdinEcho: activeStdin.trim() ? activeStdin : "",
-                    });
-                    setActiveTab("terminal");
-                    return;
-                }
-
-                if (["python", "cpp", "java", "sql"].includes(language)) {
-                    try {
-                        const res = await executeCodeRemote({
-                            code: source,
-                            language,
-                            stdin: activeStdin,
-                        });
-                        setRunOutput({
-                            ok: Boolean(res.ok),
-                            language,
-                            durationMs: res.durationMs ?? 0,
-                            logs: res.logs || [],
-                            error: res.error || null,
-                            engine: res.engine || "remote",
-                            stdinEcho: activeStdin.trim() ? activeStdin : "",
-                        });
-                    } catch (err) {
-                        setRunOutput({
-                            ok: false,
-                            language,
-                            durationMs: 0,
-                            logs: [],
-                            error:
-                                err.response?.data?.message ||
-                                `Failed to execute ${language.toUpperCase()} code. Please try again.`,
-                            stdinEcho: activeStdin.trim() ? activeStdin : "",
-                        });
-                    }
-                    setActiveTab("terminal");
-                    return;
-                }
-
-                if (language === "html" || language === "css") {
-                    const previewResult = runHtmlCssPreview(source, language);
-                    setRunOutput(previewResult);
-                    setActiveTab("terminal");
-                    return;
-                }
+                setRunOutput({
+                    ok: Boolean(res.ok),
+                    waitingForInput: Boolean(res.waitingForInput),
+                    language,
+                    durationMs: res.durationMs ?? 0,
+                    transcript,
+                    logs: buildTranscriptLogs(transcript, res.logs || []),
+                    previewHtml: res.previewHtml || null,
+                    error: res.error || null,
+                    engine: res.engine || "sandbox",
+                });
+            } catch (err) {
+                setRunOutput({
+                    ok: false,
+                    waitingForInput: false,
+                    language,
+                    durationMs: 0,
+                    transcript: "",
+                    logs: [],
+                    error:
+                        err.response?.data?.message ||
+                        `Failed to execute ${language.toUpperCase()} code. Please try again.`,
+                });
             } finally {
                 setRunningCode(false);
             }
         },
-        [code, language, stdin]
+        [code, executeWithCurrentStdin, language]
+    );
+
+    const submitTerminalInput = useCallback(
+        async (inputLine) => {
+            const source = code;
+            if (!source.trim()) return;
+
+            const session = terminalSessionRef.current;
+            const entry = String(inputLine ?? "");
+            session.stdin = `${session.stdin}${entry}\n`;
+            session.transcript = `${session.transcript}${entry}\n`;
+
+            setRunningCode(true);
+            setRunOutput((prev) => ({
+                ...(prev || {}),
+                ok: true,
+                waitingForInput: false,
+                language,
+                transcript: session.transcript,
+                logs: buildTranscriptLogs(session.transcript, prev?.logs || []),
+            }));
+
+            try {
+                const res = await executeWithCurrentStdin(source, session.stdin);
+                const rawOutput = res.rawOutput ?? "";
+                let delta = rawOutput.startsWith(session.prevRawStdout)
+                    ? rawOutput.slice(session.prevRawStdout.length)
+                    : rawOutput.slice(Math.min(rawOutput.length, session.prevRawStdout.length));
+
+                if (session.transcript.endsWith("\n") && delta.startsWith("\n")) {
+                    delta = delta.slice(1);
+                }
+
+                session.transcript = `${session.transcript}${delta}`;
+                session.prevRawStdout = rawOutput;
+
+                setRunOutput({
+                    ok: Boolean(res.ok),
+                    waitingForInput: Boolean(res.waitingForInput),
+                    language,
+                    durationMs: res.durationMs ?? 0,
+                    transcript: session.transcript,
+                    logs: buildTranscriptLogs(session.transcript, res.logs || []),
+                    previewHtml: res.previewHtml || null,
+                    error: res.error || null,
+                    engine: res.engine || "sandbox",
+                });
+            } catch (err) {
+                setRunOutput({
+                    ok: false,
+                    waitingForInput: false,
+                    language,
+                    durationMs: 0,
+                    transcript: session.transcript,
+                    logs: buildTranscriptLogs(session.transcript, []),
+                    error:
+                        err.response?.data?.message ||
+                        `Failed to execute ${language.toUpperCase()} code. Please try again.`,
+                });
+            } finally {
+                setRunningCode(false);
+            }
+        },
+        [code, executeWithCurrentStdin, language]
     );
 
     const submitReview = useCallback(async () => {
@@ -288,8 +356,6 @@ export function useCodeReview() {
         setCode,
         language,
         setLanguage: changeLanguage,
-        stdin,
-        setStdin,
         provider,
         setProvider,
         mode,
@@ -310,6 +376,7 @@ export function useCodeReview() {
         runningCode,
         loadingHistory,
         runCode,
+        submitTerminalInput,
         submitReview,
         loadPresetCode,
         selectHistoryItem,

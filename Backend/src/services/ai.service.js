@@ -204,13 +204,13 @@ const EXECUTION_SIMULATOR_INSTRUCTION = `
 You are a strict compiler and runtime execution engine.
 Given source code, a programming language, and optional standard input (stdin), determine the EXACT stdout/stderr output or compile/runtime error as if executed on a standard compiler/interpreter (GCC 14 for C++, Python 3.12 for Python, JDK 21 for Java, SQLite 3 for SQL).
 Return ONLY valid JSON with no markdown fences and no extra prose:
-{"ok": boolean, "stdout": string[], "error": string | null}
+{"ok": boolean, "waitingForInput": boolean, "stdout": string[], "error": string | null}
 Rules:
 - Put each printed line in "stdout" as an array of strings (exact text without leading "> ").
 - Consume the provided "Stdin Input" sequentially whenever the program reads from stdin (cin, scanf, input(), Scanner, BufferedReader, etc.).
-- If the code has a syntax, compile, or runtime error, set "ok": false, "stdout": [] (or partial output before crash), and put the realistic compiler/runtime error message in "error".
-- If stdin is empty and the program strictly requires input, either use empty string / report EOF error realistically.
-- For SQL queries (including CREATE/INSERT/SELECT), simulate SQLite execution and format query results as clean aligned text rows in "stdout".`;
+- If the program needs more input than provided in "Stdin Input", set "ok": true, "waitingForInput": true, include stdout printed up to that input prompt in "stdout", and set "error": null.
+- If the code has a syntax, compile, or runtime error, set "ok": false, "waitingForInput": false, "stdout": [] (or partial output before crash), and put the realistic compiler/runtime error message in "error".
+- For SQL queries (including CREATE/INSERT/SELECT), simulate SQLite execution, set "waitingForInput": false, and format query results as clean aligned text rows in "stdout".`;
 
 export async function simulateCodeExecution(code, language, stdin = "") {
     const prompt = `Language: ${language}\n\nStdin Input:\n${stdin || "(empty)"}\n\nCode:\n${code}`;
@@ -220,6 +220,7 @@ export async function simulateCodeExecution(code, language, stdin = "") {
     const parsed = JSON.parse(cleaned);
     return {
         ok: Boolean(parsed.ok),
+        waitingForInput: Boolean(parsed.waitingForInput),
         stdout: Array.isArray(parsed.stdout) ? parsed.stdout.map(String) : [],
         error: parsed.error ? String(parsed.error) : null,
         provider: aiResult.provider,

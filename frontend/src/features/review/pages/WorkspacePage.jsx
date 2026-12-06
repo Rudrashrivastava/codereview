@@ -18,8 +18,6 @@ export default function WorkspacePage() {
         setCode,
         language,
         setLanguage,
-        stdin,
-        setStdin,
         provider,
         setProvider,
         mode,
@@ -40,6 +38,7 @@ export default function WorkspacePage() {
         runningCode,
         loadingHistory,
         runCode,
+        submitTerminalInput,
         submitReview,
         loadPresetCode,
         selectHistoryItem,
@@ -52,7 +51,9 @@ export default function WorkspacePage() {
         [review, terminalError]
     );
 
-    const isErrorFreeRun = Boolean(runOutput?.ok && !runOutput?.error);
+    const isErrorFreeRun = Boolean(
+        runOutput?.ok && !runOutput?.waitingForInput && !runOutput?.error
+    );
     const isErrorFreeReview = Boolean(
         review &&
             !terminalError &&
@@ -120,9 +121,7 @@ export default function WorkspacePage() {
                         review={review}
                         terminalError={terminalError}
                         runOutput={runOutput}
-                        stdin={stdin}
-                        onChangeStdin={setStdin}
-                        onRunWithStdin={() => runCode()}
+                        onSubmitTerminalInput={submitTerminalInput}
                         runningCode={runningCode}
                         onClearTerminal={() => {
                             setTerminalError(null);
