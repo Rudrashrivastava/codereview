@@ -18,6 +18,8 @@ export default function WorkspacePage() {
         setCode,
         language,
         setLanguage,
+        stdin,
+        setStdin,
         provider,
         setProvider,
         mode,
@@ -59,11 +61,7 @@ export default function WorkspacePage() {
     const canExportAssignment = Boolean(code.trim() && (isErrorFreeRun || isErrorFreeReview));
 
     async function handleOpenExport() {
-        if (
-            !runOutput &&
-            code.trim() &&
-            ["javascript", "typescript", "python", "cpp", "java", "sql"].includes(language)
-        ) {
+        if (!runOutput && code.trim()) {
             await runCode();
         }
         setExportOpen(true);
@@ -122,6 +120,10 @@ export default function WorkspacePage() {
                         review={review}
                         terminalError={terminalError}
                         runOutput={runOutput}
+                        stdin={stdin}
+                        onChangeStdin={setStdin}
+                        onRunWithStdin={() => runCode()}
+                        runningCode={runningCode}
                         onClearTerminal={() => {
                             setTerminalError(null);
                             setRunOutput(null);

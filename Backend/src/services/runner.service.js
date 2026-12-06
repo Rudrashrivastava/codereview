@@ -27,7 +27,7 @@ function linesToLogs(lines = [], level = "log") {
     return out;
 }
 
-async function runWithGodbolt(code, language) {
+async function runWithGodbolt(code, language, stdin = "") {
     const compilerId = GODBOLT_COMPILERS[language];
     if (!compilerId) return null;
 
@@ -41,7 +41,7 @@ async function runWithGodbolt(code, language) {
         body: JSON.stringify({
             source: normalizeSourceForGodbolt(code, language),
             options: {
-                executeParameters: { args: "", stdin: "" },
+                executeParameters: { args: "", stdin },
                 compilerOptions: { executorRequest: true },
             },
         }),
@@ -116,12 +116,12 @@ async function runWithGodbolt(code, language) {
  * Executes non-JS languages via Compiler Explorer (C++, Python, Java)
  * with AI execution simulation fallback (and for SQL).
  */
-export async function executeRemoteCode(code, language) {
+export async function executeRemoteCode(code, language, stdin = "") {
     const lang = String(language || "").toLowerCase();
 
     if (GODBOLT_COMPILERS[lang]) {
         try {
-            const result = await runWithGodbolt(code, lang);
+            const result = await runWithGodbolt(code, lang, stdin);
             if (result) return result;
         } catch (err) {
             console.warn(`[Runner] Godbolt execution failed for ${lang}, using AI fallback:`, err.message);
@@ -129,7 +129,7 @@ export async function executeRemoteCode(code, language) {
     }
 
     const start = Date.now();
-    const sim = await simulateCodeExecution(code, lang);
+    const sim = await simulateCodeExecution(code, lang, stdin);
     return {
         ok: sim.ok,
         logs: linesToLogs(sim.stdout, "log"),

@@ -9,6 +9,121 @@ export const LANGUAGES = [
     { value: "sql", label: "SQL", short: "SQL" },
 ];
 
+export const STARTER_SNIPPETS = {
+    javascript: `// Click "Run" for live output or "Analyze" for AI review
+function sumArray(nums) {
+  let sum = 0;
+  for (let i = 0; i < nums.length; i++) {
+    sum += nums[i];
+  }
+  return sum;
+}
+
+console.log("Total:", sumArray([10, 20, 30]));`,
+
+    typescript: `// TypeScript runs natively in the browser sandbox
+function findLargest(nums: number[]): number {
+  let maxVal: number = nums[0];
+  for (const num of nums) {
+    if (num > maxVal) maxVal = num;
+  }
+  return maxVal;
+}
+
+const values: number[] = [10, 324, 45, 90, 9808];
+console.log("Largest element:", findLargest(values));`,
+
+    python: `# Python 3.12 — Supports print() and input() via Terminal stdin
+arr = [10, 324, 45, 90, 9808]
+largest = max(arr)
+
+print("Largest element:", largest)`,
+
+    cpp: `// C++ (GCC 14) — Supports cout and cin via Terminal stdin
+#include <iostream>
+using namespace std;
+
+int findLargest(int arr[], int n) {
+    int maxVal = arr[0];
+    for (int i = 1; i < n; i++) {
+        if (arr[i] > maxVal) {
+            maxVal = arr[i];
+        }
+    }
+    return maxVal;
+}
+
+int main() {
+    int arr[] = {10, 324, 45, 90, 9808};
+    int n = sizeof(arr) / sizeof(arr[0]);
+    cout << "Largest element: " << findLargest(arr, n) << endl;
+    return 0;
+}`,
+
+    java: `// Java (JDK 21) — Supports System.out and Scanner via Terminal stdin
+public class Main {
+    public static int findLargest(int[] arr) {
+        int maxVal = arr[0];
+        for (int i = 1; i < arr.length; i++) {
+            if (arr[i] > maxVal) {
+                maxVal = arr[i];
+            }
+        }
+        return maxVal;
+    }
+
+    public static void main(String[] args) {
+        int[] arr = {10, 324, 45, 90, 9808};
+        System.out.println("Largest element: " + findLargest(arr));
+    }
+}`,
+
+    sql: `-- SQLite Query Execution Example
+CREATE TABLE students (
+  id INTEGER PRIMARY KEY,
+  name TEXT,
+  score INTEGER
+);
+
+INSERT INTO students VALUES (1, 'Aarav', 92), (2, 'Diya', 98), (3, 'Kabir', 85);
+
+SELECT name, score
+FROM students
+ORDER BY score DESC;`,
+
+    html: `<!-- Live HTML Preview & Console Capture -->
+<div class="card">
+  <h2>CodeReview Live Preview</h2>
+  <p id="status">Click Run to render this HTML output!</p>
+  <button onclick="document.getElementById('status').textContent = 'Interactive button clicked!'">
+    Test Interaction
+  </button>
+</div>
+<script>
+  console.log("HTML rendered with", document.querySelectorAll("*").length, "elements");
+</script>`,
+
+    css: `/* Live CSS Preview — Click Run to see rendered styles */
+.preview-card {
+  font-family: system-ui, sans-serif;
+  padding: 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  color: #ffffff;
+  box-shadow: 0 10px 25px rgba(99, 102, 241, 0.35);
+}
+
+.preview-card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.preview-card p {
+  margin: 0;
+  opacity: 0.9;
+}`,
+};
+
 export const BUG_PRESETS = {
     javascript: [
         {

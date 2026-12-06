@@ -202,17 +202,18 @@ async function generateContent(prompt, language = "javascript", preferredProvide
 
 const EXECUTION_SIMULATOR_INSTRUCTION = `
 You are a strict compiler and runtime execution engine.
-Given source code and a programming language, determine the EXACT stdout/stderr output or compile/runtime error as if executed on a standard compiler/interpreter (GCC 14 for C++, Python 3.12 for Python, JDK 21 for Java, SQLite 3 for SQL).
+Given source code, a programming language, and optional standard input (stdin), determine the EXACT stdout/stderr output or compile/runtime error as if executed on a standard compiler/interpreter (GCC 14 for C++, Python 3.12 for Python, JDK 21 for Java, SQLite 3 for SQL).
 Return ONLY valid JSON with no markdown fences and no extra prose:
 {"ok": boolean, "stdout": string[], "error": string | null}
 Rules:
 - Put each printed line in "stdout" as an array of strings (exact text without leading "> ").
+- Consume the provided "Stdin Input" sequentially whenever the program reads from stdin (cin, scanf, input(), Scanner, BufferedReader, etc.).
 - If the code has a syntax, compile, or runtime error, set "ok": false, "stdout": [] (or partial output before crash), and put the realistic compiler/runtime error message in "error".
-- If there is no input for stdin/scanf/input(), assume empty stdin or report EOF error if required.
-- For SQL queries without existing tables, infer realistic sample output rows for the query structure as formatted text lines in "stdout".`;
+- If stdin is empty and the program strictly requires input, either use empty string / report EOF error realistically.
+- For SQL queries (including CREATE/INSERT/SELECT), simulate SQLite execution and format query results as clean aligned text rows in "stdout".`;
 
-export async function simulateCodeExecution(code, language) {
-    const prompt = `Language: ${language}\n\nCode:\n${code}`;
+export async function simulateCodeExecution(code, language, stdin = "") {
+    const prompt = `Language: ${language}\n\nStdin Input:\n${stdin || "(empty)"}\n\nCode:\n${code}`;
     const aiResult = await callConfiguredAi(prompt, EXECUTION_SIMULATOR_INSTRUCTION);
     const raw = (aiResult.text || "").trim();
     const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();

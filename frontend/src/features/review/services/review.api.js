@@ -9,8 +9,8 @@ export async function requestCodeReview({ code, language, provider, mode }) {
     return data;
 }
 
-export async function executeCodeRemote({ code, language }) {
-    const { data } = await apiClient.post("/api/ai/run-code", { code, language });
+export async function executeCodeRemote({ code, language, stdin = "" }) {
+    const { data } = await apiClient.post("/api/ai/run-code", { code, language, stdin });
     return data;
 }
 

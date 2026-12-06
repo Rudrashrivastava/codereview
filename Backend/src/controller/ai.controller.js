@@ -198,7 +198,7 @@ export async function deleteHistoryItem(req, res) {
  * Executes Python, C++, Java, or SQL code via sandbox compiler / AI fallback.
  */
 export async function runCode(req, res) {
-    const { code, language = "python" } = req.body || {};
+    const { code, language = "python", stdin = "" } = req.body || {};
 
     if (!code || typeof code !== "string" || !code.trim()) {
         return res.status(400).json({
@@ -214,8 +214,10 @@ export async function runCode(req, res) {
         });
     }
 
+    const safeStdin = typeof stdin === "string" ? stdin.slice(0, 10000) : "";
+
     try {
-        const result = await executeRemoteCode(code, language);
+        const result = await executeRemoteCode(code, language, safeStdin);
         return res.status(200).json({
             success: true,
             language,

@@ -7,19 +7,14 @@ import {
     fetchReviewHistory,
     requestCodeReview,
 } from "../services/review.api";
-import { runJavaScriptInSandbox, runTypeScriptInSandbox } from "../utils/jsRunner";
-import { BUG_PRESETS, LANGUAGES } from "../utils/presets";
+import {
+    runHtmlCssPreview,
+    runJavaScriptInSandbox,
+    runTypeScriptInSandbox,
+} from "../utils/jsRunner";
+import { LANGUAGES, STARTER_SNIPPETS } from "../utils/presets";
 
-const DEFAULT_CODE = `// Click "Run" first, then "Analyze" to learn!
-function sumArray(nums) {
-  let sum = 0;
-  for (let i = 0; i < nums.length; i++) {
-    sum += nums[i];
-  }
-  return sum;
-}
-
-console.log("Total:", sumArray([10, 20, 30]));`;
+const DEFAULT_CODE = STARTER_SNIPPETS.javascript;
 
 export function useCodeReview() {
     const [searchParams] = useSearchParams();
@@ -29,14 +24,12 @@ export function useCodeReview() {
     const initialLanguage = LANGUAGES.some((l) => l.value === paramLang)
         ? paramLang
         : "javascript";
-    const initialMode = paramMode === "pro" || paramMode === "beginner" ? paramMode : "beginner";
-    const initialCode =
-        paramLang && BUG_PRESETS[initialLanguage]?.[0]?.code
-            ? BUG_PRESETS[initialLanguage][0].code
-            : DEFAULT_CODE;
+    const initialMode = paramMode === "senior" || paramMode === "beginner" ? paramMode : "beginner";
+    const initialCode = STARTER_SNIPPETS[initialLanguage] || DEFAULT_CODE;
 
     const [code, setCode] = useState(initialCode);
     const [language, setLanguage] = useState(initialLanguage);
+    const [stdin, setStdin] = useState("");
     const [provider, setProvider] = useState("auto");
     const [mode, setMode] = useState(initialMode);
 
@@ -104,14 +97,20 @@ export function useCodeReview() {
 
     const changeLanguage = useCallback((nextLang) => {
         setLanguage(nextLang);
+        setCode(STARTER_SNIPPETS[nextLang] || "");
+        setStdin("");
         setRunOutput(null);
         setTerminalError(null);
+        setReview("");
+        setReviewMeta(null);
+        setActiveHistoryId(null);
         setApiError("");
     }, []);
 
     const runCode = useCallback(
-        async (codeOverride) => {
+        async (codeOverride, stdinOverride) => {
             const source = typeof codeOverride === "string" ? codeOverride : code;
+            const activeStdin = typeof stdinOverride === "string" ? stdinOverride : stdin;
             if (!source.trim()) return;
 
             setApiError("");
@@ -119,22 +118,34 @@ export function useCodeReview() {
 
             try {
                 if (language === "javascript") {
-                    const result = await runJavaScriptInSandbox(source);
-                    setRunOutput({ ...result, language: "javascript" });
+                    const result = await runJavaScriptInSandbox(source, 2000, activeStdin);
+                    setRunOutput({
+                        ...result,
+                        language: "javascript",
+                        stdinEcho: activeStdin.trim() ? activeStdin : "",
+                    });
                     setActiveTab("terminal");
                     return;
                 }
 
                 if (language === "typescript") {
-                    const result = await runTypeScriptInSandbox(source);
-                    setRunOutput({ ...result, language: "typescript" });
+                    const result = await runTypeScriptInSandbox(source, 2000, activeStdin);
+                    setRunOutput({
+                        ...result,
+                        language: "typescript",
+                        stdinEcho: activeStdin.trim() ? activeStdin : "",
+                    });
                     setActiveTab("terminal");
                     return;
                 }
 
                 if (["python", "cpp", "java", "sql"].includes(language)) {
                     try {
-                        const res = await executeCodeRemote({ code: source, language });
+                        const res = await executeCodeRemote({
+                            code: source,
+                            language,
+                            stdin: activeStdin,
+                        });
                         setRunOutput({
                             ok: Boolean(res.ok),
                             language,
@@ -142,6 +153,7 @@ export function useCodeReview() {
                             logs: res.logs || [],
                             error: res.error || null,
                             engine: res.engine || "remote",
+                            stdinEcho: activeStdin.trim() ? activeStdin : "",
                         });
                     } catch (err) {
                         setRunOutput({
@@ -152,30 +164,24 @@ export function useCodeReview() {
                             error:
                                 err.response?.data?.message ||
                                 `Failed to execute ${language.toUpperCase()} code. Please try again.`,
+                            stdinEcho: activeStdin.trim() ? activeStdin : "",
                         });
                     }
                     setActiveTab("terminal");
                     return;
                 }
 
-                setRunOutput({
-                    ok: true,
-                    language,
-                    durationMs: 0,
-                    logs: [
-                        {
-                            level: "info",
-                            text: `${language.toUpperCase()} is a markup/stylesheet language without console stdout. Use "Analyze" for full review.`,
-                        },
-                    ],
-                    error: null,
-                });
-                setActiveTab("terminal");
+                if (language === "html" || language === "css") {
+                    const previewResult = runHtmlCssPreview(source, language);
+                    setRunOutput(previewResult);
+                    setActiveTab("terminal");
+                    return;
+                }
             } finally {
                 setRunningCode(false);
             }
         },
-        [code, language]
+        [code, language, stdin]
     );
 
     const submitReview = useCallback(async () => {
@@ -282,6 +288,8 @@ export function useCodeReview() {
         setCode,
         language,
         setLanguage: changeLanguage,
+        stdin,
+        setStdin,
         provider,
         setProvider,
         mode,

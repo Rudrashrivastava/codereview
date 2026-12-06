@@ -39,6 +39,10 @@ export default function ReviewResultPane({
     review,
     terminalError,
     runOutput,
+    stdin = "",
+    onChangeStdin,
+    onRunWithStdin,
+    runningCode = false,
     onClearTerminal,
     language,
     meta,
@@ -107,16 +111,23 @@ export default function ReviewResultPane({
             ? [{ id: "logic", label: "Logic & Dry Run", icon: Brain }]
             : []),
         ...(review ? [{ id: "issues", label: `Issues (${issueBadgeCount})`, icon: AlertTriangle }] : []),
-        ...(hasTerminalContent ? [{ id: "terminal", label: "Terminal", icon: Terminal }] : []),
+        { id: "terminal", label: "Terminal", icon: Terminal },
         ...(review && reviewStats.refactoredCode
             ? [{ id: "refactored", label: "Refactored", icon: Code }]
             : []),
         ...(review ? [{ id: "markdown", label: "Full Guide", icon: FileText }] : []),
     ];
 
-    const resolvedTab = tabs.some((t) => t.id === activeTab)
-        ? activeTab
-        : tabs[0]?.id || "overview";
+    const resolvedTab =
+        activeTab === "terminal"
+            ? "terminal"
+            : tabs.some((t) => t.id === activeTab)
+            ? activeTab
+            : review
+            ? tabs[0]?.id || "overview"
+            : hasTerminalContent
+            ? "terminal"
+            : "overview";
 
     return (
         <section
@@ -234,7 +245,7 @@ export default function ReviewResultPane({
                             })}
                         </div>
                     </div>
-                ) : !review && !hasTerminalContent ? (
+                ) : !review && !hasTerminalContent && resolvedTab !== "terminal" ? (
                     <div
                         className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed p-8 text-center"
                         style={{ borderColor: "var(--cr-border)" }}
@@ -252,7 +263,15 @@ export default function ReviewResultPane({
                         <h3 className="mt-4 text-sm font-semibold">No Active Scan</h3>
                         <p className="mt-1.5 max-w-sm text-xs leading-relaxed" style={{ color: "var(--cr-muted)" }}>
                             Click <span className="font-semibold text-emerald-400">Run</span> to execute
-                            JavaScript live, or click{" "}
+                            your code, open{" "}
+                            <button
+                                type="button"
+                                onClick={() => onChangeTab("terminal")}
+                                className="font-semibold text-emerald-400 underline"
+                            >
+                                Terminal
+                            </button>{" "}
+                            for stdin input, or click{" "}
                             <span className="font-semibold" style={{ color: "var(--cr-accent)" }}>
                                 Analyze
                             </span>{" "}
@@ -268,6 +287,12 @@ export default function ReviewResultPane({
                                     <TerminalErrorPanel
                                         error={terminalError}
                                         runOutput={runOutput}
+                                        code={originalCode}
+                                        language={language}
+                                        stdin={stdin}
+                                        onChangeStdin={onChangeStdin}
+                                        onRunWithStdin={onRunWithStdin}
+                                        running={runningCode}
                                         onClear={onClearTerminal}
                                         onOpenExport={onOpenExport}
                                     />
@@ -517,10 +542,16 @@ export default function ReviewResultPane({
                         )}
 
                         {/* Terminal Tab */}
-                        {resolvedTab === "terminal" && hasTerminalContent && (
+                        {resolvedTab === "terminal" && (
                             <TerminalErrorPanel
                                 error={terminalError}
                                 runOutput={runOutput}
+                                code={originalCode}
+                                language={language}
+                                stdin={stdin}
+                                onChangeStdin={onChangeStdin}
+                                onRunWithStdin={onRunWithStdin}
+                                running={runningCode}
                                 onClear={onClearTerminal}
                                 onClose={review ? () => onChangeTab("overview") : null}
                                 onOpenExport={onOpenExport}
@@ -577,7 +608,7 @@ export default function ReviewResultPane({
                                             </button>
                                         )}
 
-                                        {language === "javascript" && onApplyAndRun && (
+                                        {onApplyAndRun && (
                                             <button
                                                 type="button"
                                                 onClick={() => onApplyAndRun(reviewStats.refactoredCode)}
