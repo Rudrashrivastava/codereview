@@ -59,7 +59,11 @@ export default function WorkspacePage() {
     const canExportAssignment = Boolean(code.trim() && (isErrorFreeRun || isErrorFreeReview));
 
     async function handleOpenExport() {
-        if (language === "javascript" && !runOutput && code.trim()) {
+        if (
+            !runOutput &&
+            code.trim() &&
+            ["javascript", "typescript", "python", "cpp", "java", "sql"].includes(language)
+        ) {
             await runCode();
         }
         setExportOpen(true);

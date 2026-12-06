@@ -195,7 +195,7 @@ export default function CodeEditorPane({
                         onClick={() => onRun()}
                         disabled={running || !code.trim()}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
-                        title="Execute JavaScript in live sandbox"
+                        title="Run code & capture output"
                     >
                         <Terminal className="h-3.5 w-3.5" />
                         <span>{running ? "Running..." : "Run"}</span>

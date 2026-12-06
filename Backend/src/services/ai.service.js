@@ -154,13 +154,7 @@ async function generateWithMistral(formattedPrompt, systemInstruction) {
     };
 }
 
-/**
- * Generates an AI code review using Gemini (primary) with Mistral (fast backup).
- */
-async function generateContent(prompt, language = "javascript", preferredProvider = null, mode = "beginner") {
-    const formattedPrompt = `Language: ${language}\n\nCode:\n${prompt}`;
-    const systemInstruction = getSystemInstruction(mode);
-
+async function callConfiguredAi(formattedPrompt, systemInstruction, preferredProvider = null) {
     const hasGemini = isConfiguredKey(process.env.GOOGLE_GEMINI_KEY, "your_google_gemini_api_key");
     const hasMistral = isConfiguredKey(process.env.MISTRAL_API_KEY, "your_mistral_api_key");
 
@@ -195,6 +189,40 @@ async function generateContent(prompt, language = "javascript", preferredProvide
         }
         throw geminiErr;
     }
+}
+
+/**
+ * Generates an AI code review using Gemini (primary) with Mistral (fast backup).
+ */
+async function generateContent(prompt, language = "javascript", preferredProvider = null, mode = "beginner") {
+    const formattedPrompt = `Language: ${language}\n\nCode:\n${prompt}`;
+    const systemInstruction = getSystemInstruction(mode);
+    return callConfiguredAi(formattedPrompt, systemInstruction, preferredProvider);
+}
+
+const EXECUTION_SIMULATOR_INSTRUCTION = `
+You are a strict compiler and runtime execution engine.
+Given source code and a programming language, determine the EXACT stdout/stderr output or compile/runtime error as if executed on a standard compiler/interpreter (GCC 14 for C++, Python 3.12 for Python, JDK 21 for Java, SQLite 3 for SQL).
+Return ONLY valid JSON with no markdown fences and no extra prose:
+{"ok": boolean, "stdout": string[], "error": string | null}
+Rules:
+- Put each printed line in "stdout" as an array of strings (exact text without leading "> ").
+- If the code has a syntax, compile, or runtime error, set "ok": false, "stdout": [] (or partial output before crash), and put the realistic compiler/runtime error message in "error".
+- If there is no input for stdin/scanf/input(), assume empty stdin or report EOF error if required.
+- For SQL queries without existing tables, infer realistic sample output rows for the query structure as formatted text lines in "stdout".`;
+
+export async function simulateCodeExecution(code, language) {
+    const prompt = `Language: ${language}\n\nCode:\n${code}`;
+    const aiResult = await callConfiguredAi(prompt, EXECUTION_SIMULATOR_INSTRUCTION);
+    const raw = (aiResult.text || "").trim();
+    const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
+    const parsed = JSON.parse(cleaned);
+    return {
+        ok: Boolean(parsed.ok),
+        stdout: Array.isArray(parsed.stdout) ? parsed.stdout.map(String) : [],
+        error: parsed.error ? String(parsed.error) : null,
+        provider: aiResult.provider,
+    };
 }
 
 export default generateContent;

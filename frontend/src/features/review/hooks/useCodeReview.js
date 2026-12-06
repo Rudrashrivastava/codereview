@@ -3,10 +3,11 @@ import { useSearchParams } from "react-router-dom";
 import {
     clearReviewHistory,
     deleteReviewItem,
+    executeCodeRemote,
     fetchReviewHistory,
     requestCodeReview,
 } from "../services/review.api";
-import { runJavaScriptInSandbox } from "../utils/jsRunner";
+import { runJavaScriptInSandbox, runTypeScriptInSandbox } from "../utils/jsRunner";
 import { BUG_PRESETS, LANGUAGES } from "../utils/presets";
 
 const DEFAULT_CODE = `// Click "Run" first, then "Analyze" to learn!
@@ -101,6 +102,13 @@ export function useCodeReview() {
         };
     }, [loadingReview]);
 
+    const changeLanguage = useCallback((nextLang) => {
+        setLanguage(nextLang);
+        setRunOutput(null);
+        setTerminalError(null);
+        setApiError("");
+    }, []);
+
     const runCode = useCallback(
         async (codeOverride) => {
             const source = typeof codeOverride === "string" ? codeOverride : code;
@@ -110,25 +118,58 @@ export function useCodeReview() {
             setRunningCode(true);
 
             try {
-                if (language !== "javascript") {
-                    setRunOutput({
-                        ok: true,
-                        language,
-                        durationMs: 0,
-                        logs: [
-                            {
-                                level: "info",
-                                text: `Browser live execution runs JavaScript directly. Use "Analyze Code" for full ${language.toUpperCase()} static verification & dry run.`,
-                            },
-                        ],
-                        error: null,
-                    });
+                if (language === "javascript") {
+                    const result = await runJavaScriptInSandbox(source);
+                    setRunOutput({ ...result, language: "javascript" });
                     setActiveTab("terminal");
                     return;
                 }
 
-                const result = await runJavaScriptInSandbox(source);
-                setRunOutput({ ...result, language: "javascript" });
+                if (language === "typescript") {
+                    const result = await runTypeScriptInSandbox(source);
+                    setRunOutput({ ...result, language: "typescript" });
+                    setActiveTab("terminal");
+                    return;
+                }
+
+                if (["python", "cpp", "java", "sql"].includes(language)) {
+                    try {
+                        const res = await executeCodeRemote({ code: source, language });
+                        setRunOutput({
+                            ok: Boolean(res.ok),
+                            language,
+                            durationMs: res.durationMs ?? 0,
+                            logs: res.logs || [],
+                            error: res.error || null,
+                            engine: res.engine || "remote",
+                        });
+                    } catch (err) {
+                        setRunOutput({
+                            ok: false,
+                            language,
+                            durationMs: 0,
+                            logs: [],
+                            error:
+                                err.response?.data?.message ||
+                                `Failed to execute ${language.toUpperCase()} code. Please try again.`,
+                        });
+                    }
+                    setActiveTab("terminal");
+                    return;
+                }
+
+                setRunOutput({
+                    ok: true,
+                    language,
+                    durationMs: 0,
+                    logs: [
+                        {
+                            level: "info",
+                            text: `${language.toUpperCase()} is a markup/stylesheet language without console stdout. Use "Analyze" for full review.`,
+                        },
+                    ],
+                    error: null,
+                });
                 setActiveTab("terminal");
             } finally {
                 setRunningCode(false);
@@ -240,7 +281,7 @@ export function useCodeReview() {
         code,
         setCode,
         language,
-        setLanguage,
+        setLanguage: changeLanguage,
         provider,
         setProvider,
         mode,

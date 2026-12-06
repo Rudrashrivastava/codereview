@@ -1,6 +1,7 @@
 import vm from "vm";
 import mongoose from "mongoose";
 import aiService from "../services/ai.service.js";
+import { executeRemoteCode } from "../services/runner.service.js";
 import reviewModel from "../model/review.model.js";
 
 /**
@@ -188,6 +189,43 @@ export async function deleteHistoryItem(req, res) {
         return res.status(500).json({
             success: false,
             message: "Failed to delete history item",
+        });
+    }
+}
+
+/**
+ * POST /api/ai/run-code — Private
+ * Executes Python, C++, Java, or SQL code via sandbox compiler / AI fallback.
+ */
+export async function runCode(req, res) {
+    const { code, language = "python" } = req.body || {};
+
+    if (!code || typeof code !== "string" || !code.trim()) {
+        return res.status(400).json({
+            success: false,
+            message: "Code is required to run.",
+        });
+    }
+
+    if (code.length > 50000) {
+        return res.status(400).json({
+            success: false,
+            message: "Code snippet is too large (max 50,000 characters).",
+        });
+    }
+
+    try {
+        const result = await executeRemoteCode(code, language);
+        return res.status(200).json({
+            success: true,
+            language,
+            ...result,
+        });
+    } catch (error) {
+        console.error("[Code Runner] Execution failed:", error.message);
+        return res.status(503).json({
+            success: false,
+            message: "Code execution service is temporarily unavailable. Please try again.",
         });
     }
 }

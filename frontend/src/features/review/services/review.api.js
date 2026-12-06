@@ -9,6 +9,11 @@ export async function requestCodeReview({ code, language, provider, mode }) {
     return data;
 }
 
+export async function executeCodeRemote({ code, language }) {
+    const { data } = await apiClient.post("/api/ai/run-code", { code, language });
+    return data;
+}
+
 export async function fetchReviewHistory() {
     const { data } = await apiClient.get("/api/ai/history");
     return data.history || [];

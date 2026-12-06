@@ -1,6 +1,7 @@
 import express from "express";
 import {
     getReview,
+    runCode,
     getHistory,
     clearHistory,
     deleteHistoryItem,
@@ -14,6 +15,7 @@ const router = express.Router();
 router.use(authUser);
 
 router.post("/get-review", aiReviewLimiter, getReview);
+router.post("/run-code", aiReviewLimiter, runCode);
 router.get("/history", getHistory);
 router.delete("/history", clearHistory);
 router.delete("/history/:id", deleteHistoryItem);

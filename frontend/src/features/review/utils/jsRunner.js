@@ -1,3 +1,5 @@
+import { transform } from "sucrase";
+
 const WORKER_BOOTSTRAP = `
 self.onmessage = function (e) {
   const userCode = e.data;
@@ -106,4 +108,21 @@ export function runJavaScriptInSandbox(code, timeoutMs = 2000) {
 
         worker.postMessage(code);
     });
+}
+
+/**
+ * Transpiles TypeScript in-browser via Sucrase and runs it in the isolated Web Worker sandbox.
+ */
+export async function runTypeScriptInSandbox(tsCode, timeoutMs = 2000) {
+    try {
+        const compiled = transform(tsCode, { transforms: ["typescript"] }).code;
+        return runJavaScriptInSandbox(compiled, timeoutMs);
+    } catch (err) {
+        return {
+            ok: false,
+            logs: [],
+            durationMs: 0,
+            error: err?.message || "TypeScript syntax error.",
+        };
+    }
 }
