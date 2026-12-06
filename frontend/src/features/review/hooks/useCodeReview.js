@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
     clearReviewHistory,
     deleteReviewItem,
@@ -6,6 +7,7 @@ import {
     requestCodeReview,
 } from "../services/review.api";
 import { runJavaScriptInSandbox } from "../utils/jsRunner";
+import { BUG_PRESETS, LANGUAGES } from "../utils/presets";
 
 const DEFAULT_CODE = `// Click "Run" first, then "Analyze" to learn!
 function sumArray(nums) {
@@ -19,10 +21,23 @@ function sumArray(nums) {
 console.log("Total:", sumArray([10, 20, 30]));`;
 
 export function useCodeReview() {
-    const [code, setCode] = useState(DEFAULT_CODE);
-    const [language, setLanguage] = useState("javascript");
+    const [searchParams] = useSearchParams();
+    const paramLang = searchParams.get("lang");
+    const paramMode = searchParams.get("mode");
+
+    const initialLanguage = LANGUAGES.some((l) => l.value === paramLang)
+        ? paramLang
+        : "javascript";
+    const initialMode = paramMode === "pro" || paramMode === "beginner" ? paramMode : "beginner";
+    const initialCode =
+        paramLang && BUG_PRESETS[initialLanguage]?.[0]?.code
+            ? BUG_PRESETS[initialLanguage][0].code
+            : DEFAULT_CODE;
+
+    const [code, setCode] = useState(initialCode);
+    const [language, setLanguage] = useState(initialLanguage);
     const [provider, setProvider] = useState("auto");
-    const [mode, setMode] = useState("beginner");
+    const [mode, setMode] = useState(initialMode);
 
     const [review, setReview] = useState("");
     const [terminalError, setTerminalError] = useState(null);

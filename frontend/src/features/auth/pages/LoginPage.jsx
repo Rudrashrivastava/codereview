@@ -1,23 +1,26 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Lock, LogIn, Mail } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { AlertCircle, Eye, EyeOff, KeyRound, Lock, Mail } from "lucide-react";
+import Spinner from "../../../shared/components/Spinner";
+import { useToast } from "../../../shared/components/useToast";
 import AuthLayout from "../components/AuthLayout";
 import SocialAuthButtons from "../components/SocialAuthButtons";
 import { useAuth } from "../hooks/useAuth";
 import { sendLoginOtp } from "../services/auth.api";
-import Spinner from "../../../shared/components/Spinner";
 
-const inputClasses =
-    "w-full rounded-xl border border-[#F3F0EA]/14 bg-[#060609]/70 py-2.5 pr-4 pl-10 text-sm text-[#F3F0EA] placeholder-[#F3F0EA]/35 outline-none transition focus:border-[#FFC08A] focus:ring-2 focus:ring-[#FFC08A]/20";
+const inputBase =
+    "app-input w-full py-2.5 pl-10 pr-10 rounded-xl text-[14.5px] outline-none";
 
 export default function LoginPage() {
     const { login, loginWithOtp } = useAuth();
+    const { showToast } = useToast();
     const navigate = useNavigate();
     const location = useLocation();
     const [searchParams] = useSearchParams();
     const redirectTo = location.state?.from?.pathname || "/workspace";
 
-    const [authMode, setAuthMode] = useState("password");
+    const [authMode, setAuthMode] = useState("password"); // 'password' | 'otp'
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [otp, setOtp] = useState("");
@@ -35,7 +38,12 @@ export default function LoginPage() {
         setSubmitting(true);
 
         try {
-            await login({ email: email.trim(), password });
+            const res = await login({ email: email.trim(), password });
+            showToast({
+                title: "Signed In!",
+                message: `Welcome back, ${res?.user?.username || email.trim()}!`,
+                type: "success",
+            });
             navigate(redirectTo, { replace: true });
         } catch (err) {
             setError(err.response?.data?.message || "Invalid email or password.");
@@ -54,6 +62,11 @@ export default function LoginPage() {
             const res = await sendLoginOtp({ email: email.trim() });
             setOtpSent(true);
             setInfo(res.message || "Login OTP sent to your email.");
+            showToast({
+                title: "OTP Sent",
+                message: "Check your email for the 6-digit login code.",
+                type: "info",
+            });
         } catch (err) {
             setError(err.response?.data?.message || "Failed to send login OTP.");
         } finally {
@@ -68,7 +81,12 @@ export default function LoginPage() {
         setSubmitting(true);
 
         try {
-            await loginWithOtp({ email: email.trim(), otp: otp.trim() });
+            const res = await loginWithOtp({ email: email.trim(), otp: otp.trim() });
+            showToast({
+                title: "Signed In!",
+                message: `Welcome back, ${res?.user?.username || email.trim()}!`,
+                type: "success",
+            });
             navigate(redirectTo, { replace: true });
         } catch (err) {
             setError(err.response?.data?.message || "Invalid or expired OTP.");
@@ -79,11 +97,12 @@ export default function LoginPage() {
 
     return (
         <AuthLayout
-            title="Welcome back"
-            subtitle="Sign in with password, email OTP, or Google / GitHub."
+            activeTab="login"
+            title="Sign In to CodeReview.ai"
+            subtitle="Sign in with password, email OTP, or Google / GitHub"
         >
-            {/* Segmented Mode Switch */}
-            <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-[#F3F0EA]/12 bg-[#060609]/65 p-1">
+            {/* Password vs Email OTP Sub-switch */}
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1 dark:border-white/10 dark:bg-black/30">
                 <button
                     type="button"
                     onClick={() => {
@@ -91,10 +110,10 @@ export default function LoginPage() {
                         setError("");
                         setInfo("");
                     }}
-                    className={`rounded-full py-2 text-xs font-medium transition ${
+                    className={`cursor-pointer rounded-lg py-2 text-[12.5px] font-semibold transition ${
                         authMode === "password"
-                            ? "bg-[#F3F0EA] text-[#060609] shadow-sm"
-                            : "text-[#F3F0EA]/65 hover:text-[#F3F0EA]"
+                            ? "bg-white text-indigo-700 shadow-xs dark:bg-white/15 dark:text-white"
+                            : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                     }`}
                 >
                     Password
@@ -106,10 +125,10 @@ export default function LoginPage() {
                         setError("");
                         setInfo("");
                     }}
-                    className={`rounded-full py-2 text-xs font-medium transition ${
+                    className={`cursor-pointer rounded-lg py-2 text-[12.5px] font-semibold transition ${
                         authMode === "otp"
-                            ? "bg-[#F3F0EA] text-[#060609] shadow-sm"
-                            : "text-[#F3F0EA]/65 hover:text-[#F3F0EA]"
+                            ? "bg-white text-indigo-700 shadow-xs dark:bg-white/15 dark:text-white"
+                            : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                     }`}
                 >
                     Email OTP
@@ -117,157 +136,212 @@ export default function LoginPage() {
             </div>
 
             {error && (
-                <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-3 text-xs text-rose-200">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] font-medium text-rose-600 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-300">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
                     <span>{error}</span>
                 </div>
             )}
 
             {info && (
-                <div className="mb-4 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-3 text-xs text-emerald-200">
-                    {info}
+                <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[13px] font-medium text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>{info}</span>
                 </div>
             )}
 
-            {authMode === "password" ? (
-                <form onSubmit={handlePasswordLogin} className="space-y-4">
-                    <div>
-                        <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-[#F3F0EA]/70">
-                            Email address
-                        </label>
-                        <div className="relative">
-                            <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#F3F0EA]/40" />
-                            <input
-                                id="login-email"
-                                type="email"
-                                required
-                                autoComplete="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="you@example.com"
-                                className={inputClasses}
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <div className="mb-1.5 flex items-center justify-between">
-                            <label htmlFor="login-password" className="block text-xs font-medium text-[#F3F0EA]/70">
-                                Password
-                            </label>
-                            <Link to="/forgot-password" className="text-xs font-medium text-[#FFC08A] hover:underline">
-                                Forgot password?
-                            </Link>
-                        </div>
-                        <div className="relative">
-                            <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#F3F0EA]/40" />
-                            <input
-                                id="login-password"
-                                type={showPassword ? "text" : "password"}
-                                required
-                                autoComplete="current-password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="••••••••"
-                                className={`${inputClasses} pr-10`}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword((prev) => !prev)}
-                                className="absolute top-1/2 right-3 -translate-y-1/2 text-[#F3F0EA]/45 hover:text-[#F3F0EA]"
-                                aria-label={showPassword ? "Hide password" : "Show password"}
-                            >
-                                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                            </button>
-                        </div>
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={submitting}
-                        className="mt-2 flex h-11 w-full items-center justify-center rounded-full bg-[#F3F0EA] px-5 text-sm font-semibold text-[#060609] transition hover:scale-[1.015] hover:shadow-[0_0_28px_rgba(255,192,138,0.38)] disabled:cursor-not-allowed disabled:opacity-60"
+            <AnimatePresence mode="wait">
+                {authMode === "password" ? (
+                    <motion.form
+                        key="password-form"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18 }}
+                        onSubmit={handlePasswordLogin}
+                        className="space-y-4"
                     >
-                        {submitting ? <Spinner size="sm" label="Signing in..." /> : "Sign In"}
-                    </button>
-                </form>
-            ) : (
-                <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="space-y-4">
-                    <div>
-                        <label htmlFor="otp-email" className="mb-1.5 block text-xs font-medium text-[#F3F0EA]/70">
-                            Email address
-                        </label>
-                        <div className="relative">
-                            <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#F3F0EA]/40" />
-                            <input
-                                id="otp-email"
-                                type="email"
-                                required
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                disabled={otpSent}
-                                placeholder="you@example.com"
-                                className={`${inputClasses} disabled:opacity-60`}
-                            />
-                        </div>
-                    </div>
-
-                    {otpSent && (
                         <div>
-                            <div className="mb-1.5 flex items-center justify-between">
-                                <label htmlFor="login-otp-code" className="block text-xs font-medium text-[#F3F0EA]/70">
-                                    6-Digit OTP
-                                </label>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setOtpSent(false);
-                                        setOtp("");
-                                        setInfo("");
-                                    }}
-                                    className="text-xs font-medium text-[#FFC08A] hover:underline"
-                                >
-                                    Change email
-                                </button>
-                            </div>
+                            <label
+                                htmlFor="login-email"
+                                className="mb-1 block text-[13px] font-medium text-slate-700 dark:text-slate-300"
+                            >
+                                Email Address
+                            </label>
                             <div className="relative">
-                                <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#FFC08A]" />
+                                <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                 <input
-                                    id="login-otp-code"
-                                    type="text"
-                                    inputMode="numeric"
-                                    maxLength={6}
+                                    id="login-email"
+                                    type="email"
                                     required
-                                    value={otp}
-                                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                                    placeholder="123456"
-                                    className={`${inputClasses} font-mono tracking-[0.4em]`}
+                                    autoComplete="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    placeholder="alex@example.com"
+                                    className={inputBase}
                                 />
                             </div>
                         </div>
-                    )}
 
-                    <button
-                        type="submit"
-                        disabled={submitting}
-                        className="mt-2 flex h-11 w-full items-center justify-center rounded-full bg-[#F3F0EA] px-5 text-sm font-semibold text-[#060609] transition hover:scale-[1.015] hover:shadow-[0_0_28px_rgba(255,192,138,0.38)] disabled:cursor-not-allowed disabled:opacity-60"
+                        <div>
+                            <div className="mb-1 flex items-center justify-between">
+                                <label
+                                    htmlFor="login-password"
+                                    className="block text-[13px] font-medium text-slate-700 dark:text-slate-300"
+                                >
+                                    Password
+                                </label>
+                                <Link
+                                    to="/forgot-password"
+                                    className="text-[12.5px] font-medium text-indigo-600 hover:underline dark:text-purple-300"
+                                >
+                                    Forgot Password?
+                                </Link>
+                            </div>
+                            <div className="relative">
+                                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                <input
+                                    id="login-password"
+                                    type={showPassword ? "text" : "password"}
+                                    required
+                                    autoComplete="current-password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder="Enter your password"
+                                    className={inputBase}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                    className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                                >
+                                    {showPassword ? (
+                                        <EyeOff className="h-4 w-4" />
+                                    ) : (
+                                        <Eye className="h-4 w-4" />
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+
+                        <motion.button
+                            type="submit"
+                            disabled={submitting}
+                            whileHover={{ scale: 1.015 }}
+                            whileTap={{ scale: 0.985 }}
+                            className="glow-btn inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {submitting ? (
+                                <Spinner size="sm" label="Signing in..." />
+                            ) : (
+                                <>
+                                    <LogIn className="h-4 w-4" />
+                                    <span>Sign In</span>
+                                </>
+                            )}
+                        </motion.button>
+                    </motion.form>
+                ) : (
+                    <motion.form
+                        key="otp-form"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18 }}
+                        onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}
+                        className="space-y-4"
                     >
-                        {submitting ? (
-                            <Spinner size="sm" label={otpSent ? "Verifying OTP..." : "Sending OTP..."} />
-                        ) : otpSent ? (
-                            "Verify & Sign In"
-                        ) : (
-                            "Send Login OTP"
+                        <div>
+                            <label
+                                htmlFor="otp-email"
+                                className="mb-1 block text-[13px] font-medium text-slate-700 dark:text-slate-300"
+                            >
+                                Email Address
+                            </label>
+                            <div className="relative">
+                                <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                <input
+                                    id="otp-email"
+                                    type="email"
+                                    required
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    disabled={otpSent}
+                                    placeholder="alex@example.com"
+                                    className={`${inputBase} disabled:opacity-60`}
+                                />
+                            </div>
+                        </div>
+
+                        {otpSent && (
+                            <div>
+                                <div className="mb-1 flex items-center justify-between">
+                                    <label
+                                        htmlFor="login-otp-code"
+                                        className="block text-[13px] font-medium text-slate-700 dark:text-slate-300"
+                                    >
+                                        6-Digit OTP
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setOtpSent(false);
+                                            setOtp("");
+                                            setInfo("");
+                                        }}
+                                        className="cursor-pointer text-[12.5px] font-medium text-indigo-600 hover:underline dark:text-purple-300"
+                                    >
+                                        Change email
+                                    </button>
+                                </div>
+                                <div className="relative">
+                                    <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-indigo-500 dark:text-purple-300" />
+                                    <input
+                                        id="login-otp-code"
+                                        type="text"
+                                        inputMode="numeric"
+                                        maxLength={6}
+                                        required
+                                        value={otp}
+                                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                                        placeholder="123456"
+                                        className={`${inputBase} font-mono tracking-[0.4em]`}
+                                    />
+                                </div>
+                            </div>
                         )}
-                    </button>
-                </form>
-            )}
+
+                        <motion.button
+                            type="submit"
+                            disabled={submitting}
+                            whileHover={{ scale: 1.015 }}
+                            whileTap={{ scale: 0.985 }}
+                            className="glow-btn inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {submitting ? (
+                                <Spinner
+                                    size="sm"
+                                    label={otpSent ? "Verifying OTP..." : "Sending OTP..."}
+                                />
+                            ) : otpSent ? (
+                                "Verify & Sign In"
+                            ) : (
+                                "Send Login OTP"
+                            )}
+                        </motion.button>
+                    </motion.form>
+                )}
+            </AnimatePresence>
 
             <SocialAuthButtons onError={setError} />
 
-            <p className="mt-6 text-center text-xs text-[#F3F0EA]/55">
+            <p className="mt-6 text-center text-[13px] text-slate-500 dark:text-slate-400">
                 Don&apos;t have an account?{" "}
-                <Link to="/register" className="font-medium text-[#FFC08A] hover:underline">
-                    Create one
+                <Link
+                    to="/register"
+                    className="font-semibold text-indigo-600 hover:underline dark:text-purple-300"
+                >
+                    Create Account
                 </Link>
             </p>
         </AuthLayout>
